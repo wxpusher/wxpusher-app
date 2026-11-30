@@ -21,6 +21,7 @@ class WxpNotificationManagerTest {
             assertFalse(WxpNotificationManager.hasNotificationChannelGroup(groupId))
             WxpNotificationManager.createNotificationChannelGroup(groupId, "Test notifications")
             assertTrue(manager.notificationChannelGroups.any { it.id == groupId })
+            assertTrue(WxpNotificationManager.hasNotificationChannelGroup(groupId))
         } finally {
             manager.deleteNotificationChannelGroup(groupId)
         }
