@@ -25,8 +25,8 @@ import com.xiaomi.mipush.sdk.MiPushClient
 /**
  * 小米资讯订阅通道「订阅的通知提醒」（158071）的授权管理。
  *
- * 小米 2026 新规：个人订阅通道 135072 在切换日关停，订阅消息必须走订阅类目通道，
- * 并且要用户在系统弹窗里授权后才会展示。通用流程见 [VendorSubscribeGuide]，
+ * 默认切换日后使用新订阅通道，上报 UNSUPPORTED 的设备继续使用个人订阅通道 135072。
+ * 新订阅通道需要用户授权后才会展示通知。通用流程见 [VendorSubscribeGuide]，
  * 方案见 monorepo docs/xiaomi-push-subscribe-template-design.md。
  */
 object XiaomiSubscribeManager : VendorSubscribeGuide() {
@@ -108,11 +108,13 @@ object XiaomiSubscribeManager : VendorSubscribeGuide() {
     }
 
     /**
-     * 当前实际在用的小米通知类别 id：授权过或者已经过了切换日，就是新通道，否则是老通道。
-     * 铃声引导、通知设置引导都要指向这个通道。
+     * 铃声和通知设置指向当前使用的通知类别，UNSUPPORTED 始终使用旧类别。
      */
     fun getActiveNotificationChannelId(): String {
         val state = currentState()
+        if (state == VendorSubscribeState.UNSUPPORTED) {
+            return notificationChannelId(LEGACY_CHANNEL_ID)
+        }
         val useSubscribe = state == VendorSubscribeState.GRANTED
             || state == VendorSubscribeState.DISABLED
             || isLegacyCutoffPassed()
