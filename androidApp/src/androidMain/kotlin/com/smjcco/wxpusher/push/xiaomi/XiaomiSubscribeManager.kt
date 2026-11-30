@@ -112,9 +112,12 @@ object XiaomiSubscribeManager : VendorSubscribeGuide() {
      */
     fun getActiveNotificationChannelId(): String {
         val state = currentState()
+        if (state == VendorSubscribeState.UNSUPPORTED) {
+            return notificationChannelId(LEGACY_CHANNEL_ID)
+        }
         val useSubscribe = state == VendorSubscribeState.GRANTED
             || state == VendorSubscribeState.DISABLED
-            || (state != VendorSubscribeState.UNSUPPORTED && isLegacyCutoffPassed())
+            || isLegacyCutoffPassed()
         return notificationChannelId(if (useSubscribe) SUBSCRIBE_CHANNEL_ID else LEGACY_CHANNEL_ID)
     }
 
