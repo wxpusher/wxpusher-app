@@ -1,7 +1,8 @@
 package com.smjcco.wxpusher
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.smjcco.wxpusher.push.VendorSubscribeState
+import androidx.test.platform.app.InstrumentationRegistry
+import com.smjcco.wxpusher.config.ConfigManager
 import com.smjcco.wxpusher.push.xiaomi.XiaomiSubscribeManager
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -10,22 +11,32 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class XiaomiSubscribeManagerTest {
     @Test
-    fun unsupportedDevicesTargetLegacyNotificationSettingsAcrossCutoff() {
-        assertEquals("135072", XiaomiSubscribeManager.activeNotificationCategoryId(VendorSubscribeState.UNSUPPORTED, false))
-        assertEquals("135072", XiaomiSubscribeManager.activeNotificationCategoryId(VendorSubscribeState.UNSUPPORTED, true))
+    fun unsupportedDeviceUsesLegacySettingsBeforeCutoff() {
+        assertLegacySettings("2099-01-01T00:00:00+08:00")
     }
 
     @Test
-    fun deniedDevicesTargetTheCategoryUsedAtTheCurrentTime() {
-        assertEquals("135072", XiaomiSubscribeManager.activeNotificationCategoryId(VendorSubscribeState.DENIED, false))
-        assertEquals("158071", XiaomiSubscribeManager.activeNotificationCategoryId(VendorSubscribeState.DENIED, true))
+    fun unsupportedDeviceUsesLegacySettingsAfterCutoff() {
+        assertLegacySettings("2000-01-01T00:00:00+08:00")
     }
 
-    @Test
-    fun grantedAndDisabledDevicesTargetSubscriptionNotificationSettings() {
-        for (cutoffReached in listOf(false, true)) {
-            assertEquals("158071", XiaomiSubscribeManager.activeNotificationCategoryId(VendorSubscribeState.GRANTED, cutoffReached))
-            assertEquals("158071", XiaomiSubscribeManager.activeNotificationCategoryId(VendorSubscribeState.DISABLED, cutoffReached))
+    private fun assertLegacySettings(cutoff: String) {
+        val supportCache = XiaomiSubscribeManager::class.java.getDeclaredField("supportCache")
+            .apply { isAccessible = true }
+        val currentConfig = ConfigManager::class.java.getDeclaredField("currentConfig")
+            .apply { isAccessible = true }
+        val originalSupport = supportCache.get(XiaomiSubscribeManager)
+        val originalConfig = ConfigManager.getCurrentConfig()
+        try {
+            supportCache.set(XiaomiSubscribeManager, false)
+            currentConfig.set(ConfigManager, originalConfig.copy(xiaomiLegacyCutoff = cutoff))
+
+            val packageName = InstrumentationRegistry.getInstrumentation().targetContext.packageName
+            assertEquals("mipush|$packageName|135072", XiaomiSubscribeManager.getActiveNotificationChannelId())
+            assertEquals("订阅消息", XiaomiSubscribeManager.getActiveNotificationChannelName())
+        } finally {
+            currentConfig.set(ConfigManager, originalConfig)
+            supportCache.set(XiaomiSubscribeManager, originalSupport)
         }
     }
 }

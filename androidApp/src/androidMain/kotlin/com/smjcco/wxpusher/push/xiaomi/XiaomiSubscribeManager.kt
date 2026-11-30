@@ -108,22 +108,15 @@ object XiaomiSubscribeManager : VendorSubscribeGuide() {
     }
 
     /**
-     * 铃声和通知设置始终指向不支持订阅功能的设备所用的旧类别。
-     * 已授权或手动关闭过的设备指向新类别，未授权设备按切换时间选择。
+     * 铃声和通知设置指向当前使用的通知类别，UNSUPPORTED 始终使用旧类别。
      */
-    fun getActiveNotificationChannelId(): String =
-        notificationChannelId(activeNotificationCategoryId(currentState(), isLegacyCutoffPassed()))
-
-    internal fun activeNotificationCategoryId(state: VendorSubscribeState, cutoffReached: Boolean): String =
-        when (state) {
-            VendorSubscribeState.UNSUPPORTED -> LEGACY_CHANNEL_ID
-            VendorSubscribeState.GRANTED, VendorSubscribeState.DISABLED -> SUBSCRIBE_CHANNEL_ID
-            VendorSubscribeState.DENIED -> if (cutoffReached) {
-                SUBSCRIBE_CHANNEL_ID
-            } else {
-                LEGACY_CHANNEL_ID
-            }
-        }
+    fun getActiveNotificationChannelId(): String {
+        val state = currentState()
+        val useSubscribe = state == VendorSubscribeState.GRANTED
+            || state == VendorSubscribeState.DISABLED
+            || (state != VendorSubscribeState.UNSUPPORTED && isLegacyCutoffPassed())
+        return notificationChannelId(if (useSubscribe) SUBSCRIBE_CHANNEL_ID else LEGACY_CHANNEL_ID)
+    }
 
     /** 当前通道对应的系统设置里的名字。 */
     fun getActiveNotificationChannelName(): String {
