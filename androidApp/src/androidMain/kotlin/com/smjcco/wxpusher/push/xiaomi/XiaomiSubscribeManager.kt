@@ -25,8 +25,8 @@ import com.xiaomi.mipush.sdk.MiPushClient
 /**
  * 小米资讯订阅通道「订阅的通知提醒」（158071）的授权管理。
  *
- * 小米 2026 新规：个人订阅通道 135072 在切换日关停，订阅消息必须走订阅类目通道，
- * 并且要用户在系统弹窗里授权后才会展示。通用流程见 [VendorSubscribeGuide]，
+ * 默认切换日后使用新订阅通道，上报 UNSUPPORTED 的设备继续使用个人订阅通道 135072。
+ * 新订阅通道需要用户授权后才会展示通知。通用流程见 [VendorSubscribeGuide]，
  * 方案见 monorepo docs/xiaomi-push-subscribe-template-design.md。
  */
 object XiaomiSubscribeManager : VendorSubscribeGuide() {
@@ -108,16 +108,22 @@ object XiaomiSubscribeManager : VendorSubscribeGuide() {
     }
 
     /**
-     * 当前实际在用的小米通知类别 id：授权过或者已经过了切换日，就是新通道，否则是老通道。
-     * 铃声引导、通知设置引导都要指向这个通道。
+     * 铃声和通知设置始终指向不支持订阅功能的设备所用的旧类别。
+     * 已授权或手动关闭过的设备指向新类别，未授权设备按切换时间选择。
      */
-    fun getActiveNotificationChannelId(): String {
-        val state = currentState()
-        val useSubscribe = state == VendorSubscribeState.GRANTED
-            || state == VendorSubscribeState.DISABLED
-            || isLegacyCutoffPassed()
-        return notificationChannelId(if (useSubscribe) SUBSCRIBE_CHANNEL_ID else LEGACY_CHANNEL_ID)
-    }
+    fun getActiveNotificationChannelId(): String =
+        notificationChannelId(activeNotificationCategoryId(currentState(), isLegacyCutoffPassed()))
+
+    internal fun activeNotificationCategoryId(state: VendorSubscribeState, cutoffReached: Boolean): String =
+        when (state) {
+            VendorSubscribeState.UNSUPPORTED -> LEGACY_CHANNEL_ID
+            VendorSubscribeState.GRANTED, VendorSubscribeState.DISABLED -> SUBSCRIBE_CHANNEL_ID
+            VendorSubscribeState.DENIED -> if (cutoffReached) {
+                SUBSCRIBE_CHANNEL_ID
+            } else {
+                LEGACY_CHANNEL_ID
+            }
+        }
 
     /** 当前通道对应的系统设置里的名字。 */
     fun getActiveNotificationChannelName(): String {
