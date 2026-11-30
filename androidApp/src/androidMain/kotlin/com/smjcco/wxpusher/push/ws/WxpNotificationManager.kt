@@ -204,12 +204,13 @@ object WxpNotificationManager {
     }
 
     fun hasNotificationChannelGroup(id: String): Boolean {
-        val manager = getSysNotificationManager()
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            manager.getNotificationChannelGroup(id) != null
-        } else {
-            manager.notificationChannelGroups.any { it.id == id }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            return getSysNotificationManager().notificationChannelGroups.any { it.id == id }
         }
+        if (getSysNotificationManager().getNotificationChannelGroup(id) != null) {
+            return true
+        }
+        return false;
     }
 
     /**
