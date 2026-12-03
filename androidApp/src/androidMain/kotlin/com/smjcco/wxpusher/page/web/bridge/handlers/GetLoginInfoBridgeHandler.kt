@@ -16,7 +16,7 @@ object GetLoginInfoBridgeHandler : BridgeActionHandler {
                 if (WxpAppDataService.refreshLoginInfo() == null) {
                     emitter.sendBridgeCallback(request.callbackId, false, error = "刷新登录资料失败，请重试")
                 } else {
-                    sendLoginInfo(request, emitter)
+                    emitter.sendBridgeCallback(request.callbackId, true)
                 }
             }
         } else {
