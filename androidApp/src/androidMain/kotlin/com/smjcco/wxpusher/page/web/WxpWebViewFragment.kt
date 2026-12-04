@@ -6,6 +6,7 @@ import android.content.Context.CLIPBOARD_SERVICE
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.net.Uri
 import android.os.Bundle
 import android.os.Message
 import android.util.Log
@@ -17,6 +18,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.JsResult
+import android.webkit.PermissionRequest
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -87,6 +90,7 @@ open class WxpWebViewFragment : WxpBaseFragment() {
 
     // Views
     private lateinit var webView: WebView
+    private val mediaRequests = WxpWebMediaRequests(this)
     private lateinit var progressBar: ProgressBar
     private lateinit var thirdPartyBannerView: LinearLayout
 
@@ -349,6 +353,7 @@ open class WxpWebViewFragment : WxpBaseFragment() {
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
+                mediaRequests.cancel()
                 if (::bridgeContext.isInitialized) {
                     bridgeContext.updateCurrentUrl(url)
                 }
@@ -413,6 +418,23 @@ open class WxpWebViewFragment : WxpBaseFragment() {
 
     private fun createWebChromeClient(): WebChromeClient {
         return object : WebChromeClient() {
+            override fun onShowFileChooser(
+                webView: WebView,
+                filePathCallback: ValueCallback<Array<Uri>>,
+                fileChooserParams: FileChooserParams
+            ): Boolean {
+                mediaRequests.chooseFile(filePathCallback, fileChooserParams)
+                return true
+            }
+
+            override fun onPermissionRequest(request: PermissionRequest) {
+                mediaRequests.requestCamera(request, webView.url)
+            }
+
+            override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                mediaRequests.cancelCameraRequest(request)
+            }
+
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                 super.onProgressChanged(view, newProgress)
                 progressBar.progress = newProgress
@@ -922,6 +944,7 @@ open class WxpWebViewFragment : WxpBaseFragment() {
     }
 
     override fun onDestroyView() {
+        mediaRequests.cancel()
         adBannerView?.destroy()
         adBannerView = null
         webView.stopLoading()
