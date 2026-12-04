@@ -37,6 +37,7 @@ class WxpWebBridgeManager(
         registerHandler("openUrl", requiresWhitelist = false, handler = OpenUrlBridgeHandler)
         registerHandler("openSystemBrowser", requiresWhitelist = true, handler = OpenSystemBrowserBridgeHandler)
         registerHandler("getLoginInfo", requiresWhitelist = true, handler = GetLoginInfoBridgeHandler)
+        registerHandler("refreshLoginInfo", requiresWhitelist = true, handler = GetLoginInfoBridgeHandler)
         registerHandler("getEnvBaseUrl", requiresWhitelist = true, handler = WxpGetEnvBaseUrlBridgeHandler)
         registerHandler("showToast", requiresWhitelist = true, handler = ShowToastBridgeHandler)
         registerHandler("setWebOptionMenu", requiresWhitelist = true, handler = SetWebOptionMenuBridgeHandler)
