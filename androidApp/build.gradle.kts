@@ -76,8 +76,8 @@ android {
         testInstrumentationRunner = "com.smjcco.wxpusher.WsTestRunner"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 10839
-        versionName = "1.8.39"
+        versionCode = 10840
+        versionName = "1.8.40"
         //指定产物名称
         setProperty("archivesBaseName", "wxpusher-app-v$versionName")
 
