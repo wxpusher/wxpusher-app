@@ -305,6 +305,16 @@
             </intent-filter>
         </receiver>
 
+        <provider
+            android:name=".page.web.WxpWebCaptureProvider"
+            android:authorities="${applicationId}.web-capture"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/wxp_web_capture_paths" />
+        </provider>
+
         <!--隐私合规：移除 emoji2 自动初始化。它在启动时查询字体提供方并读取 GMS 包信息，
             会在用户同意隐私政策前被检测为查询其他应用；国内设备无 GMS，本就不生效-->
         <provider
