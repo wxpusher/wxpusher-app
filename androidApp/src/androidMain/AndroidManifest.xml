@@ -65,12 +65,37 @@
                     android:path="/message"
                     android:scheme="wxpusher" />
             </intent-filter>
+            <!--统一订阅链接：落地页「打开 App 订阅」用的 scheme-->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="wxpusher.smjcco.com"
+                    android:path="/subscribe"
+                    android:scheme="wxpusher" />
+            </intent-filter>
+            <!--统一订阅链接 App Links：https://wxpusher.zjiecode.com/api/s/{sk}，校验文件 /.well-known/assetlinks.json-->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="wxpusher.zjiecode.com"
+                    android:pathPrefix="/api/s/"
+                    android:scheme="https" />
+            </intent-filter>
         </activity>
 
         <activity
             android:name=".page.WebViewActivity"
             android:exported="true"
-            android:launchMode="singleTask" />
+            android:launchMode="singleTask"
+            android:theme="@style/TranslucentTrampolineTheme" />
 
         <activity
             android:name=".page.scan.WxpScanActivity"
@@ -280,6 +305,28 @@
                 <category android:name="${applicationId}" />
             </intent-filter>
         </receiver>
+
+        <provider
+            android:name=".page.web.WxpWebCaptureProvider"
+            android:authorities="${applicationId}.web-capture"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/wxp_web_capture_paths" />
+        </provider>
+
+        <!--隐私合规：移除 emoji2 自动初始化。它在启动时查询字体提供方并读取 GMS 包信息，
+            会在用户同意隐私政策前被检测为查询其他应用；国内设备无 GMS，本就不生效-->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+                tools:node="remove" />
+        </provider>
     </application>
 
     <!--荣耀推送-->
