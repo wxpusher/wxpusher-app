@@ -1,5 +1,6 @@
 package com.smjcco.wxpusher.page
 
+import android.content.Context
 import android.os.Bundle
 import android.view.View
 import android.webkit.CookieManager
@@ -17,6 +18,7 @@ import com.bytedance.tools.util.ToolsUtil
 import com.smjcco.wxpusher.R
 import com.smjcco.wxpusher.WxpConfig
 import com.smjcco.wxpusher.ad.WxpPangleAdManager
+import com.smjcco.wxpusher.base.withDefaultFontScale
 import com.smjcco.wxpusher.utils.ThreadUtils
 
 class TestPanelActivity : ComponentActivity() {
@@ -46,6 +48,10 @@ class TestPanelActivity : ComponentActivity() {
     private lateinit var confirmButton: Button
     private lateinit var pangleTestToolButton: Button
     private lateinit var clearWebViewCacheButton: Button
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.withDefaultFontScale())
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -246,4 +252,4 @@ class TestPanelActivity : ComponentActivity() {
         //退出app
         ThreadUtils.runOnMainThread({ System.exit(0) }, 1000L)
     }
-} 
+}
