@@ -44,6 +44,8 @@
             app:tabIndicatorColor="?attr/colorPrimary"
             app:tabIndicatorHeight="0dp"
             app:tabMode="fixed"
+            app:tabPaddingStart="4dp"
+            app:tabPaddingEnd="4dp"
             app:tabSelectedTextColor="?attr/colorPrimary"
             app:tabTextColor="@drawable/tab_text_color_selector" />
 

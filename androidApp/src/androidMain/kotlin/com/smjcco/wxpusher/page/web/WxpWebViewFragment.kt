@@ -200,6 +200,8 @@ open class WxpWebViewFragment : WxpBaseFragment() {
 
     private fun setupWebView() {
         val webSettings = webView.settings
+        // WebView 有独立的文字缩放，按网页设计字号显示，保留手势缩放。
+        webSettings.textZoom = 100
         webSettings.javaScriptEnabled = true
         webSettings.domStorageEnabled = true
         webSettings.loadWithOverviewMode = true
