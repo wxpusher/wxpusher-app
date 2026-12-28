@@ -169,6 +169,13 @@ class MainTabBarController: UITabBarController {
             tabControllerCache.removeValue(forKey: tab)
         }
         self.viewControllers = newTabs.map { navController(for: $0) }
+        // iOS 14–16 不支持窗口级 traitOverrides，在各个标签的导航栈指定默认字号。
+        if #unavailable(iOS 17.0) {
+            let traits = UITraitCollection(preferredContentSizeCategory: .large)
+            for controller in children {
+                setOverrideTraitCollection(traits, forChild: controller)
+            }
+        }
         //恢复到原来所在 tab；若该 tab 已被隐藏，回落到消息列表
         if let sel = selectedTab, let idx = newTabs.firstIndex(of: sel) {
             selectedIndex = idx

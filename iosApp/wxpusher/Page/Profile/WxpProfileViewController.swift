@@ -239,16 +239,10 @@ extension WxpProfileViewController: UITableViewDataSource, UITableViewDelegate {
         return cell
     }
     
-    func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        return sectionData[section].title
+    func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
+        return UITableViewHeaderFooterView.appSection(sectionData[section].title)
     }
-    
-    
-    
-    func tableView(_ tableView: UITableView, heightForHeaderInSection section: Int) -> CGFloat {
-        return UITableView.automaticDimension
-    }
-    
+
     func tableView(_ tableView: UITableView, heightForFooterInSection section: Int) -> CGFloat {
         return 10
     }
@@ -265,7 +259,7 @@ extension WxpProfileViewController: UITableViewDataSource, UITableViewDelegate {
 class ProfileTableViewCell: UITableViewCell {
     
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
-        super.init(style: .value1, reuseIdentifier: reuseIdentifier)
+        super.init(style: .default, reuseIdentifier: reuseIdentifier)
         setupUI()
     }
     
@@ -275,8 +269,6 @@ class ProfileTableViewCell: UITableViewCell {
     
     private func setupUI() {
         backgroundColor = .systemBackground
-        textLabel?.textColor = .defFontPrimaryColor
-        detailTextLabel?.textColor = .defFontSecondColor
         
         // 设置选中状态的背景色
         let selectedBackgroundView = UIView()
@@ -285,17 +277,10 @@ class ProfileTableViewCell: UITableViewCell {
     }
     
     func configure(with item: WxpProfileViewController.ProfileItem) {
-        textLabel?.text = item.title
-        detailTextLabel?.text = item.subtitle
+        contentConfiguration = UIListContentConfiguration.appValueCell(
+            title: item.title, value: item.subtitle, enabled: item.isEnabled
+        )
         accessoryType = item.accessoryType
         isUserInteractionEnabled = item.isEnabled
-        
-        if !item.isEnabled {
-            textLabel?.textColor = .systemGray3
-            detailTextLabel?.textColor = .systemGray3
-        } else {
-            textLabel?.textColor = .defFontPrimaryColor
-            detailTextLabel?.textColor = .defFontSecondColor
-        }
     }
 }

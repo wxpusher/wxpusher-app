@@ -240,42 +240,22 @@ extension AccountDetailViewController: UITableViewDelegate, UITableViewDataSourc
 class AccountDetailCell: UITableViewCell {
     
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
-        super.init(style: .value1, reuseIdentifier: reuseIdentifier) // Use Value1 style
-        setupCellUI()
+        super.init(style: .default, reuseIdentifier: reuseIdentifier)
+        backgroundColor = .systemBackground
     }
     
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
     
-    private func setupCellUI() {
-        backgroundColor = .systemBackground
-        textLabel?.textColor = .defFontPrimaryColor
-        detailTextLabel?.textColor = .defFontSecondColor
-    }
-    
     func configure(item: AccountDetailViewController.AccountMenuItem) {
+        var content = UIListContentConfiguration.appValueCell(title: item.title, value: item.value)
         if let icon = item.icon {
-            // Keep aspect ratio, fit within 24x24
-            imageView?.image = resizeImage(icon, targetSize: CGSize(width: 24, height: 24))
-        } else {
-            imageView?.image = nil
+            let image = resizeImage(icon, targetSize: CGSize(width: 24, height: 24))
+            content.image = image.withRenderingMode(item.tintIcon ? .alwaysTemplate : .alwaysOriginal)
+            content.imageProperties.tintColor = item.tintIcon ? .defFontPrimaryColor : nil
         }
-        
-        if item.tintIcon {
-            imageView?.tintColor = .defFontPrimaryColor
-            if let currentImage = imageView?.image {
-                imageView?.image = currentImage.withRenderingMode(.alwaysTemplate)
-            }
-        } else {
-            if let currentImage = imageView?.image {
-                imageView?.image = currentImage.withRenderingMode(.alwaysOriginal)
-            }
-            imageView?.tintColor = nil // Remove tint
-        }
-        
-        textLabel?.text = item.title
-        detailTextLabel?.text = item.value
+        contentConfiguration = content
         accessoryType = item.accessoryType
         isUserInteractionEnabled = item.action != nil || item.accessoryType != .none
         selectionStyle = (item.action != nil) ? .default : .none

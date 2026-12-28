@@ -61,6 +61,7 @@
 		1A9C3E892DF5CB9800A25249 /* UIColor+Color.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A9C3E882DF5CB8F00A25249 /* UIColor+Color.swift */; };
 		1A9C3E8D2DF5DA8600A25249 /* WxpBindPhoneViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A9C3E8A2DF5DA8600A25249 /* WxpBindPhoneViewController.swift */; };
 		1A9C3E922DF7352500A25249 /* UIButton+Loading.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A9C3E912DF7351F00A25249 /* UIButton+Loading.swift */; };
+		4F6F726D5F57485000000002 /* UIListContentConfiguration+Wxp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6F726D5F57485000000001 /* UIListContentConfiguration+Wxp.swift */; };
 		1A9C3E972DFE80E600A25249 /* WxpBaseMvpUIViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A9C3E962DFE80E600A25249 /* WxpBaseMvpUIViewController.swift */; };
 		1ABD14242EDAE08D0019AA3A /* WxpRegisterOrBindViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ABD14232EDAE08D0019AA3A /* WxpRegisterOrBindViewController.swift */; };
 		1ABD14262EDBF9890019AA3A /* WxpLoadingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ABD14252EDBF9890019AA3A /* WxpLoadingService.swift */; };
@@ -138,6 +139,7 @@
 		1A9C3E882DF5CB8F00A25249 /* UIColor+Color.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIColor+Color.swift"; sourceTree = "<group>"; };
 		1A9C3E8A2DF5DA8600A25249 /* WxpBindPhoneViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WxpBindPhoneViewController.swift; sourceTree = "<group>"; };
 		1A9C3E912DF7351F00A25249 /* UIButton+Loading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIButton+Loading.swift"; sourceTree = "<group>"; };
+		4F6F726D5F57485000000001 /* UIListContentConfiguration+Wxp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIListContentConfiguration+Wxp.swift"; sourceTree = "<group>"; };
 		1A9C3E962DFE80E600A25249 /* WxpBaseMvpUIViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WxpBaseMvpUIViewController.swift; sourceTree = "<group>"; };
 		1ABD14232EDAE08D0019AA3A /* WxpRegisterOrBindViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WxpRegisterOrBindViewController.swift; sourceTree = "<group>"; };
 		1ABD14252EDBF9890019AA3A /* WxpLoadingService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WxpLoadingService.swift; sourceTree = "<group>"; };
@@ -366,6 +368,7 @@
 				1A962E742E0B080A00C966A3 /* WxpSaveKey.swift */,
 				1A4934722E2D0F0100EA1C71 /* WxpCommonNotification.swift */,
 				1A9C3E912DF7351F00A25249 /* UIButton+Loading.swift */,
+				4F6F726D5F57485000000001 /* UIListContentConfiguration+Wxp.swift */,
 				1A9C3E882DF5CB8F00A25249 /* UIColor+Color.swift */,
 			);
 			path = Common;
@@ -784,6 +787,7 @@
 				1A962E6A2E08625700C966A3 /* WxpJumpPageUtils.swift in Sources */,
 				1A9C3E8D2DF5DA8600A25249 /* WxpBindPhoneViewController.swift in Sources */,
 				1A9C3E922DF7352500A25249 /* UIButton+Loading.swift in Sources */,
+				4F6F726D5F57485000000002 /* UIListContentConfiguration+Wxp.swift in Sources */,
 				1A9C3E892DF5CB9800A25249 /* UIColor+Color.swift in Sources */,
 				1A9C3E972DFE80E600A25249 /* WxpBaseMvpUIViewController.swift in Sources */,
 				1A962E712E0AFF9300C966A3 /* WxpPermissionUtils.swift in Sources */,

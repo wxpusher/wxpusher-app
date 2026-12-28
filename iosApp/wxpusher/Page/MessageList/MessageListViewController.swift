@@ -66,7 +66,7 @@ class MessageListViewController: WxpBaseMvpUIViewController<IWxpMessageListPrese
     private let emptyActionButton: UIButton = {
         let tryButton = UIButton(type: .system)
         tryButton.setTitle("去体验发送消息", for: .normal)
-        tryButton.titleLabel?.font = UIFont.preferredFont(forTextStyle: .headline)
+        tryButton.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
         // 主色底 + 白字（深浅模式一致）
         tryButton.backgroundColor = .defAccentPrimaryColor
         tryButton.setTitleColor(.white, for: .normal)
@@ -79,15 +79,15 @@ class MessageListViewController: WxpBaseMvpUIViewController<IWxpMessageListPrese
     private let emptyCodeWordButton: UIButton = {
         let button = UIButton(type: .system)
         button.setTitle("有订阅暗号？去输入", for: .normal)
-        button.titleLabel?.font = UIFont.preferredFont(forTextStyle: .subheadline)
+        button.titleLabel?.font = .systemFont(ofSize: 15)
         button.setTitleColor(.defAccentPrimaryColor, for: .normal)
         return button
     }()
 
-    //空态页
-    private lazy var emptyView: UIView = {
-        // 添加空状态视图
-        let emptyView = UIView()
+    private var legacyEmptyBottom: NSLayoutConstraint?
+    private lazy var emptyView: UIScrollView = {
+        let emptyView = UIScrollView()
+        emptyView.contentInsetAdjustmentBehavior = .never
         let emptyImageView = UIImageView(image: UIImage(systemName: "tray"))
         emptyImageView.tintColor = .systemGray3
         emptyImageView.contentMode = .scaleAspectFit
@@ -97,35 +97,35 @@ class MessageListViewController: WxpBaseMvpUIViewController<IWxpMessageListPrese
         emptyLabel.textColor = .systemGray3
         emptyLabel.textAlignment = .center
 
-        let tryButton = self.emptyActionButton
+        let stack = UIStackView(arrangedSubviews: [emptyImageView, emptyLabel, emptyActionButton, emptyCodeWordButton])
+        stack.axis = .vertical
+        stack.alignment = .center
+        stack.spacing = 12
+        stack.setCustomSpacing(10, after: emptyImageView)
+        stack.setCustomSpacing(20, after: emptyLabel)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        emptyView.addSubview(stack)
 
-        emptyView.addSubview(emptyImageView)
-        emptyView.addSubview(emptyLabel)
-        emptyView.addSubview(tryButton)
-        let codeWordButton = self.emptyCodeWordButton
-        emptyView.addSubview(codeWordButton)
-        codeWordButton.translatesAutoresizingMaskIntoConstraints = false
-        
-        emptyImageView.translatesAutoresizingMaskIntoConstraints = false
-        emptyLabel.translatesAutoresizingMaskIntoConstraints = false
-        tryButton.translatesAutoresizingMaskIntoConstraints = false
-        
+        // 键盘或多个提示条挤占空间时先缩小插图，仍放不下时允许滚动。
+        let frame = emptyView.frameLayoutGuide
+        let content = emptyView.contentLayoutGuide
+        let fitHeight = content.heightAnchor.constraint(equalTo: frame.heightAnchor)
+        fitHeight.priority = .defaultHigh
+        let iconHeight = emptyImageView.heightAnchor.constraint(equalToConstant: 100)
+        iconHeight.priority = UILayoutPriority(500)
+        emptyImageView.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
         NSLayoutConstraint.activate([
-            emptyImageView.centerXAnchor.constraint(equalTo: emptyView.centerXAnchor),
-            emptyImageView.centerYAnchor.constraint(equalTo: emptyView.centerYAnchor, constant: -60),
+            content.widthAnchor.constraint(equalTo: frame.widthAnchor),
+            content.heightAnchor.constraint(greaterThanOrEqualTo: frame.heightAnchor),
+            fitHeight,
+            stack.centerXAnchor.constraint(equalTo: content.centerXAnchor),
+            stack.centerYAnchor.constraint(equalTo: content.centerYAnchor),
+            stack.topAnchor.constraint(greaterThanOrEqualTo: content.topAnchor, constant: 8),
             emptyImageView.widthAnchor.constraint(equalToConstant: 100),
-            emptyImageView.heightAnchor.constraint(equalToConstant: 100),
-            
-            emptyLabel.topAnchor.constraint(equalTo: emptyImageView.bottomAnchor, constant: 10),
-            emptyLabel.centerXAnchor.constraint(equalTo: emptyView.centerXAnchor),
-            
-            tryButton.topAnchor.constraint(equalTo: emptyLabel.bottomAnchor, constant: 20),
-            tryButton.centerXAnchor.constraint(equalTo: emptyView.centerXAnchor),
-            tryButton.widthAnchor.constraint(equalToConstant: 200),
-            tryButton.heightAnchor.constraint(equalToConstant: 44),
-
-            codeWordButton.topAnchor.constraint(equalTo: tryButton.bottomAnchor, constant: 12),
-            codeWordButton.centerXAnchor.constraint(equalTo: emptyView.centerXAnchor)
+            emptyImageView.heightAnchor.constraint(greaterThanOrEqualToConstant: 0),
+            iconHeight,
+            emptyActionButton.widthAnchor.constraint(equalToConstant: 200),
+            emptyActionButton.heightAnchor.constraint(equalToConstant: 44)
         ])
         return emptyView
     }()
@@ -290,11 +290,21 @@ class MessageListViewController: WxpBaseMvpUIViewController<IWxpMessageListPrese
         //添加空态页面
         emptyView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(emptyView)
+        let bottom: NSLayoutConstraint
+        if #available(iOS 15.0, *) {
+            bottom = emptyView.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
+        } else {
+            bottom = emptyView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
+            legacyEmptyBottom = bottom
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(keyboardFrameChanged), name: UIResponder.keyboardWillChangeFrameNotification, object: nil
+            )
+        }
         NSLayoutConstraint.activate([
             // 空态页从 banner 下方开始，避免遮挡顶部提醒
             emptyView.topAnchor.constraint(equalTo: topBannerStack.bottomAnchor),
             emptyView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            emptyView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            bottom,
             emptyView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
         ])
         
@@ -302,6 +312,16 @@ class MessageListViewController: WxpBaseMvpUIViewController<IWxpMessageListPrese
         emptyView.isHidden = true
     }
     
+    // iOS 14 没有 keyboardLayoutGuide。
+    @objc private func keyboardFrameChanged(_ notification: Notification) {
+        guard let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
+              let screen = view.window?.screen else {
+            return
+        }
+        let keyboard = view.convert(frame, from: screen.coordinateSpace)
+        legacyEmptyBottom?.constant = min(0, keyboard.minY - view.safeAreaLayoutGuide.layoutFrame.maxY)
+    }
+
     private func setupTopBanners() {
         topBannerStack.axis = .vertical
         topBannerStack.spacing = 2
@@ -340,6 +360,8 @@ class MessageListViewController: WxpBaseMvpUIViewController<IWxpMessageListPrese
         searchController.searchBar.delegate = self
         searchController.obscuresBackgroundDuringPresentation = false
         searchController.searchBar.placeholder = "搜索"
+        searchController.searchBar.searchTextField.font = .systemFont(ofSize: 17)
+        searchController.searchBar.searchTextField.adjustsFontForContentSizeCategory = false
         searchController.hidesNavigationBarDuringPresentation = false
         navigationItem.searchController = searchController
         navigationItem.hidesSearchBarWhenScrolling = false
