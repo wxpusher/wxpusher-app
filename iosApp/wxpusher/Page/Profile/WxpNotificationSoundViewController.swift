@@ -196,15 +196,16 @@ extension WxpNotificationSoundViewController: UITableViewDelegate, UITableViewDa
         return options.count
     }
 
-    func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        return "选择提醒铃声（点击试听，再点一次停止）"
+    func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
+        return UITableViewHeaderFooterView.appSection("选择提醒铃声（点击试听，再点一次停止）")
     }
 
-    func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        return "「持续 N 秒」会把提示音循环播放、音量逐渐增强，适合怕错过重要消息的场景；"
+    func tableView(_ tableView: UITableView, viewForFooterInSection section: Int) -> UIView? {
+        let text = "「持续 N 秒」会把提示音循环播放、音量逐渐增强，适合怕错过重要消息的场景；"
             + "「跟随系统默认」使用 iOS 的默认通知提示音，无法试听。\n\n"
             + "铃声只对当前这台设备生效。你在其他设备上需要单独设置；卸载重装 App 后也需要重新设置。\n\n"
             + "手机处于静音或专注模式时，所有提醒铃声都不会响，这是 iOS 的系统行为。"
+        return UITableViewHeaderFooterView.appSection(text, footer: true)
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
@@ -212,6 +213,7 @@ extension WxpNotificationSoundViewController: UITableViewDelegate, UITableViewDa
         let option = option(at: indexPath)
 
         var content = cell.defaultContentConfiguration()
+        content.useAppFonts(primary: .systemFont(ofSize: 17), secondary: .systemFont(ofSize: 14))
         content.text = option.name
         content.secondaryText = (option.key == playingKey) ? "播放中…点击停止" : option.des
         cell.contentConfiguration = content

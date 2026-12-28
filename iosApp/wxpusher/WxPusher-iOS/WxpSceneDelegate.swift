@@ -23,6 +23,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         #else
         let tempWin = UIWindow(windowScene: windowScene)
         #endif
+
+        // .large 是系统默认字号。窗口级设置也覆盖登录前后替换的根控制器。
+        if #available(iOS 17.0, *) {
+            tempWin.traitOverrides.preferredContentSizeCategory = .large
+        }
         
         let mainTabBarController = MainTabBarController()
         tempWin.backgroundColor = .systemBackground
