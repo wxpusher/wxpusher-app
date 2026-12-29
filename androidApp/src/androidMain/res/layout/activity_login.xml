@@ -23,6 +23,24 @@
             android:paddingTop="32dp"
             android:paddingBottom="32dp">
 
+            <!-- 专属合照可爱徽章 -->
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/login_couple_badge"
+                android:layout_width="96dp"
+                android:layout_height="96dp"
+                android:layout_marginBottom="14dp"
+                android:padding="2dp"
+                android:scaleType="centerCrop"
+                android:src="@mipmap/ic_launcher"
+                app:layout_constraintBottom_toTopOf="@+id/title_label"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintVertical_chainStyle="packed"
+                app:shapeAppearanceOverlay="@style/CircleImageShape"
+                app:strokeColor="@color/cream_card_stroke"
+                app:strokeWidth="2dp" />
+
             <!-- 主体内容垂直居中 -->
             <TextView
                 android:id="@+id/title_label"
@@ -33,13 +51,12 @@
                 android:gravity="center"
                 android:text="@string/login_title"
                 android:textColor="@color/text_fit_theme"
-                android:textSize="28sp"
+                android:textSize="26sp"
                 android:textStyle="bold"
                 app:layout_constraintBottom_toTopOf="@+id/subtitle_label"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintVertical_chainStyle="packed" />
+                app:layout_constraintTop_toBottomOf="@+id/login_couple_badge" />
 
             <TextView
                 android:id="@+id/subtitle_label"
@@ -163,7 +180,7 @@
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/get_code_button"
                         android:layout_width="0dp"
-                        android:layout_height="44dp"
+                        android:layout_height="46dp"
                         android:layout_marginStart="12dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
@@ -171,8 +188,8 @@
                         android:textColor="@color/white"
                         android:textSize="14sp"
                         app:backgroundTint="@color/colorPrimary"
-                        app:cornerRadius="8dp"
-                        app:elevation="3dp"
+                        app:cornerRadius="23dp"
+                        app:elevation="2dp"
                         app:layout_constraintBottom_toBottomOf="@+id/code_input_layout"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintTop_toTopOf="@+id/code_input_layout"
@@ -182,8 +199,8 @@
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/login_button"
                         android:layout_width="0dp"
-                        android:layout_height="44dp"
-                        android:layout_marginTop="32dp"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="28dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:text="@string/login_button"
@@ -191,8 +208,8 @@
                         android:textSize="16sp"
                         android:textStyle="bold"
                         app:backgroundTint="@color/colorPrimary"
-                        app:cornerRadius="8dp"
-                        app:elevation="3dp"
+                        app:cornerRadius="24dp"
+                        app:elevation="2dp"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@+id/code_input_layout" />
@@ -202,7 +219,7 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/weixin_login_container_first"
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
+                    android:layout_height="48dp"
                     android:gravity="center"
                     android:insetTop="0dp"
                     android:visibility="visible"
@@ -212,7 +229,7 @@
                     android:textSize="17sp"
                     android:textStyle="bold"
                     app:backgroundTint="@color/wechat_green"
-                    app:cornerRadius="8dp"
+                    app:cornerRadius="24dp"
                     app:elevation="0dp"
                     app:icon="@drawable/ic_weixin_btn"
                     app:iconGravity="textStart"

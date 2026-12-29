@@ -52,6 +52,10 @@ kotlin {
             implementation("io.github.scwang90:refresh-layout-kernel:2.1.0")
             implementation("io.github.scwang90:refresh-header-classics:2.1.0")
             implementation("io.github.scwang90:refresh-footer-classics:2.1.0")
+            // 可爱定制 UI 开源组件库（均来自 Maven Central / Google）
+            implementation("nl.joery.animatedbottombar:library:1.1.0")
+            implementation("com.airbnb.android:lottie:6.6.2")
+            implementation("androidx.dynamicanimation:dynamicanimation:1.0.0")
             //穿山甲（CSJ/Pangle）标准版广告 SDK，对应 iOS 的 Ads-CN（7.6 系列）。
             implementation("com.pangle.cn:ads-sdk-pro:7.6.1.2")
         }
@@ -76,8 +80,8 @@ android {
         testInstrumentationRunner = "com.smjcco.wxpusher.WsTestRunner"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 10840
-        versionName = "1.8.40"
+        versionCode = 10841
+        versionName = "1.8.41"
         //指定产物名称
         setProperty("archivesBaseName", "wxpusher-app-v$versionName")
 

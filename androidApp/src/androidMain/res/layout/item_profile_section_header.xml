@@ -2,25 +2,21 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:background="@color/PageBg2">
-
-    <!-- Top spacing -->
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="20dp" />
+    android:background="@color/PageBg1"
+    android:orientation="vertical">
 
     <TextView
         android:id="@+id/tv_section_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:paddingStart="20dp"
+        android:paddingTop="16dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="8dp"
         android:text="Section Title"
-        android:textSize="13sp"
+        android:textAllCaps="false"
         android:textColor="@color/text_fit_theme_second"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="12dp"
-        android:textStyle="normal"
-        android:textAllCaps="false" />
+        android:textSize="13sp"
+        android:textStyle="bold" />
 
 </LinearLayout>

@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/profile_item_card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/bg_fit_theme_first"
+    android:layout_marginHorizontal="14dp"
+    android:background="@drawable/bg_group_middle"
     android:clickable="true"
     android:focusable="true"
     android:orientation="vertical">
@@ -15,9 +17,9 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
-        android:paddingTop="16dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="16dp">
+        android:paddingTop="15dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="15dp">
 
         <TextView
             android:id="@+id/tv_title"
@@ -27,26 +29,26 @@
             android:maxLines="1"
             android:text="标题"
             android:textColor="@color/text_fit_theme_first"
-            android:textSize="16sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/tv_subtitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="12dp"
             android:layout_weight="1"
             android:ellipsize="end"
             android:gravity="end"
             android:maxLines="1"
             android:text="副标题"
             android:textColor="@color/text_fit_theme_second"
-            android:textSize="14sp" />
+            android:textSize="13sp" />
 
         <ImageView
             android:id="@+id/iv_arrow"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_marginStart="8dp"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginStart="6dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_chevron_right_24"
             android:visibility="gone" />
@@ -59,6 +61,7 @@
         android:layout_width="match_parent"
         android:layout_height="0.5dp"
         android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
         android:background="@color/Divider" />
 
 </LinearLayout>

@@ -1,46 +1,62 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="AccentColor">#B300B3</color>
-    <!-- 用红色action bar的页面的状态栏颜色-->
-    <color name="AccentStatusBarColor">#B300B3</color>
-    <!-- 没有红色action bar的页面的状态栏颜色-->
-    <color name="LightStatusBarColor">#FFFFFF</color>
-    <color name="Divider">#EEEEEE</color>
-    <color name="PageBg1">#FFFFFF</color>
-    <color name="PageBg2">#F5F5F5</color>
+    <!-- 专属陪伴奶油手账配色（日间模式） -->
+    <color name="rose_primary">#E86A7D</color>
+    <color name="rose_primary_dark">#C94E63</color>
+    <color name="rose_container">#FFEBEF</color>
+    <color name="sky_primary">#4A9BE8</color>
+    <color name="sky_primary_dark">#317AC2</color>
+    <color name="sky_container">#E6F3FF</color>
+    <color name="gold_accent">#D4A359</color>
+    <color name="gold_soft">#FFF6E3</color>
 
-    <color name="BlackBtnBg">#333333</color>
-    <color name="GrayCardBorder">#C7C7CC</color>
+    <color name="cream_bg">#FFFBF7</color>
+    <color name="cream_card">#FFFFFF</color>
+    <color name="cream_card_soft">#FFF5EE</color>
+    <color name="cream_card_stroke">#F2E6DC</color>
+    <color name="cream_nav_bg">#FFFFFF</color>
+    <color name="text_cocoa_primary">#3A2E2B</color>
+    <color name="text_cocoa_secondary">#8C7B75</color>
 
+    <!-- 兼容全 App 既有语义色槽，统一切换至温暖奶油粉金体系 -->
+    <color name="AccentColor">@color/rose_primary</color>
+    <color name="AccentStatusBarColor">@color/cream_bg</color>
+    <color name="LightStatusBarColor">@color/cream_bg</color>
+    <color name="Divider">#F0E4DA</color>
+    <color name="PageBg1">@color/cream_bg</color>
+    <color name="PageBg2">#FBF2EA</color>
 
-    <color name="accent">#B300B3</color>
-    <color name="text_fit_theme">#030303</color>
-    <color name="dark_bg">#1a1a1a</color>
-    <color name="check_success">#4CAF50</color>
-    <color name="check_error">#F44336</color>
-    <color name="check_item_bg">#FFFFFF</color>
-    <color name="check_text_color">#333333</color>
-    <color name="check_description_color">#757575</color>
+    <color name="BlackBtnBg">#3A2E2B</color>
+    <color name="GrayCardBorder">@color/cream_card_stroke</color>
 
-    <color name="text_fit_theme_first">#030303</color>
-    <color name="bg_fit_theme_first">#FFFFFF</color>
+    <color name="accent">@color/rose_primary</color>
+    <color name="text_fit_theme">@color/text_cocoa_primary</color>
+    <color name="dark_bg">#1A171C</color>
+    <color name="check_success">#4CAE7A</color>
+    <color name="check_error">#E85D75</color>
+    <color name="check_item_bg">@color/cream_card</color>
+    <color name="check_text_color">@color/text_cocoa_primary</color>
+    <color name="check_description_color">@color/text_cocoa_secondary</color>
+
+    <color name="text_fit_theme_first">@color/text_cocoa_primary</color>
+    <color name="bg_fit_theme_first">@color/cream_card</color>
 
     <!-- Material Design 颜色 -->
-    <color name="colorPrimary">#B300B3</color>
-    <color name="colorPrimaryDark">#430043</color>
-    <color name="colorAccent">#B300B3</color>
+    <color name="colorPrimary">@color/rose_primary</color>
+    <color name="colorPrimaryDark">@color/rose_primary_dark</color>
+    <color name="colorAccent">@color/rose_primary</color>
     <color name="white">#FFFFFF</color>
-    <color name="wechat_green">#07C160</color>
-    <color name="wechat_green_alpha_10">#1A07C160</color>
+    <color name="wechat_green">#2BB868</color>
+    <color name="wechat_green_alpha_10">#1A2BB868</color>
 
-    <!-- 输入框背景颜色 -->
-    <color name="input_field_bg">#F5F5F5</color>
+    <!-- 输入框与卡片颜色 -->
+    <color name="input_field_bg">#F7EFE8</color>
 
-    <!-- 解绑页面相关颜色 -->
-    <color name="danger_color">#F44336</color>
-    <color name="text_fit_theme_second">#757575</color>
-    <color name="card_bg_fit_theme">#F8F8F8</color>
-    <color name="input_border_color">#E0E0E0</color>
-    <color name="input_border_valid">#4CAF50</color>
-    <color name="input_border_invalid">#F44336</color>
+    <!-- 解绑页面与语义提示颜色 -->
+    <color name="danger_color">#E85D75</color>
+    <color name="text_fit_theme_second">@color/text_cocoa_secondary</color>
+    <color name="card_bg_fit_theme">@color/cream_card</color>
+    <color name="input_border_color">#EADBD0</color>
+    <color name="input_border_valid">#4CAE7A</color>
+    <color name="input_border_invalid">#E85D75</color>
 </resources>

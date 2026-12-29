@@ -29,7 +29,7 @@ jobs:
       run: chmod +x gradlew
 
     - name: Build Android Debug APK
-      run: ./gradlew :androidApp:assembleProdDebug
+      run: ./gradlew :androidApp:assembleProdDebug :shared:testDebugUnitTest
 
   # ========== iOS 编译检查 ==========
   build-ios:

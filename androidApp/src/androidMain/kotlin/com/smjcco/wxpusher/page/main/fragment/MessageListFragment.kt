@@ -2,6 +2,7 @@ package com.smjcco.wxpusher.page.main.fragment
 
 import android.R.*
 import android.content.Context
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.MenuItem
@@ -13,6 +14,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.TextView.OnEditorActionListener
@@ -23,7 +25,11 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.smjcco.wxpusher.base.common.WxpToastUtils
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
+import com.smjcco.wxpusher.custom.BouncyTouchHelper
+import com.smjcco.wxpusher.custom.CompanionPrefs
+import com.smjcco.wxpusher.custom.CompanionArtwork
 import com.scwang.smart.refresh.footer.ClassicsFooter
 import com.scwang.smart.refresh.header.ClassicsHeader
 import com.scwang.smart.refresh.layout.SmartRefreshLayout
@@ -70,6 +76,7 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
 
     private lateinit var refreshLayout: SmartRefreshLayout
     private lateinit var recyclerView: RecyclerView
+    private lateinit var emptyIllustration: ImageView
     private lateinit var emptyText: TextView
     private lateinit var emptyActionButton: MaterialButton
     private lateinit var emptyCodeWordEntry: View
@@ -136,6 +143,9 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         initViews(view)
+        CompanionArtwork.observe(viewLifecycleOwner, requireContext()) {
+            CompanionArtwork.display(emptyIllustration, it?.empty, R.drawable.ic_tab_companion)
+        }
         setupRefreshLayout()
         setupRecyclerView()
         presenter.init()
@@ -203,8 +213,10 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
     private fun initViews(view: View) {
         refreshLayout = view.findViewById(R.id.refresh_layout)
         recyclerView = view.findViewById(R.id.recycler_view)
+        emptyIllustration = view.findViewById(R.id.empty_illustration)
         emptyText = view.findViewById(R.id.empty_text)
         emptyActionButton = view.findViewById(R.id.empty_action_button)
+        BouncyTouchHelper.attach(emptyActionButton, 0.95f)
         emptyActionButton.setOnClickListener {
             // 打开「去体验发送消息」引导页
             WxpJumpPageUtils.jumpToWebUrl("${WxpConfig.appFeUrl}/app/#/send-test-guide", activity)
@@ -378,6 +390,8 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
 
         // 设置刷新头
         refreshHeader = ClassicsHeader(context)
+        refreshHeader.setPrimaryColorId(R.color.PageBg1)
+        refreshHeader.setAccentColorId(R.color.text_fit_theme_second)
         refreshHeader.setLastUpdateText(presenter.getTipsOfLastRefreshTime())
         refreshLayout.setRefreshHeader(refreshHeader)
 
@@ -407,6 +421,7 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
             WxpJumpPageUtils.jumpToWebUrl(urlString, activity, showAd = true)
             // 标记消息为已读
             message.read = true
+            (activity as? WxpMainActivity)?.updateMessageUnreadBadge(messageList.count { !it.read })
             val position = messageList.indexOf(message)
             if (position >= 0) {
                 adapter.notifyItemChanged(position)
@@ -454,6 +469,7 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
         }
         refreshHeader.setLastUpdateText(presenter.getTipsOfLastRefreshTime())
         updateEmptyState()
+        (activity as? WxpMainActivity)?.updateMessageUnreadBadge(data.count { !it.read })
     }
 
     override fun onFeedback() {
@@ -482,6 +498,7 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
      */
     private fun updateEmptyState() {
         val emptyVisibility = if (messageList.isEmpty()) View.VISIBLE else View.GONE
+        emptyIllustration.visibility = emptyVisibility
         emptyText.visibility = emptyVisibility
         emptyActionButton.visibility = emptyVisibility
         emptyCodeWordEntry.visibility = emptyVisibility
@@ -598,6 +615,7 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
             val view = LayoutInflater.from(parent.context)
                 .inflate(R.layout.item_message, parent, false)
+            BouncyTouchHelper.attach(view, 0.97f)
             return ViewHolder(view)
         }
 
@@ -608,6 +626,7 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
         override fun getItemCount(): Int = messageList.size
 
         inner class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+            private val messageCard: MaterialCardView = itemView.findViewById(R.id.message_card)
             private val selectCheckbox: CheckBox = itemView.findViewById(R.id.select_checkbox)
             private val unreadDot: View = itemView.findViewById(R.id.unread_dot)
             private val messageTitle: TextView = itemView.findViewById(R.id.message_title)
@@ -616,12 +635,26 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
             private val dateLabel: TextView = itemView.findViewById(R.id.date_label)
 
             fun bind(message: WxpMessageListMessage) {
+                val ctx = itemView.context
+                val accentColor = CompanionPrefs.primaryColor(ctx)
+                val badgeBg = if (CompanionPrefs.isSkyTheme(ctx)) {
+                    R.drawable.bg_cute_badge_sky
+                } else {
+                    R.drawable.bg_cute_badge_rose
+                }
+                val defaultStroke = ContextCompat.getColor(ctx, R.color.cream_card_stroke)
+
                 messageTitle.text = message.summary
-                sourceLabel.text = "来源: ${message.name ?: "未知"}"
+                sourceLabel.text = "来自 · ${message.name ?: "未知"}"
+                sourceLabel.setBackgroundResource(badgeBg)
+                sourceLabel.setTextColor(accentColor)
                 dateLabel.text = WxpDateTimeUtils.formatDateTime(message.createTime)
 
-                // 设置未读状态
-                unreadDot.visibility = if (message.read) View.INVISIBLE else View.VISIBLE
+                // 设置未读状态与卡片柔光描边
+                unreadDot.backgroundTintList = ColorStateList.valueOf(accentColor)
+                unreadDot.visibility = if (message.read) View.GONE else View.VISIBLE
+                messageCard.strokeColor = if (!message.read) accentColor else defaultStroke
+                messageCard.strokeWidth = if (!message.read) (1.3f * ctx.resources.displayMetrics.density).toInt() else (1f * ctx.resources.displayMetrics.density).toInt()
 
                 // 设置链接图标
                 val sourceUrl = message.sourceUrl?.trim() ?: ""

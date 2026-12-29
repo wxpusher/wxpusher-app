@@ -28,12 +28,14 @@ object WxpNotifyClickResolver {
      * @param sourceUrl 开发者传入的原文链接
      * @return 要打开的地址；详情页地址为空时返回 null，保持现有逻辑不跳转
      */
-    fun resolve(detailUrl: String?, sourceUrl: String?): WxpNotifyClickTarget? {
+    fun resolve(
+        detailUrl: String?, sourceUrl: String?, openSourceUrl: Boolean = isEnabled(),
+    ): WxpNotifyClickTarget? {
         val detail = detailUrl?.trim().orEmpty()
         if (detail.isEmpty()) {
             return null
         }
-        if (!isEnabled()) {
+        if (!openSourceUrl) {
             return WxpNotifyClickTarget(detail, null)
         }
         val source = sourceUrl?.trim().orEmpty()

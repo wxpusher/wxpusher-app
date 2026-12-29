@@ -3,7 +3,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/PageBg1">
 
     <!-- 多选模式顶部操作栏，替换 ActionMode 以获得一致的视觉风格 -->
     <LinearLayout
@@ -448,7 +449,9 @@
             android:id="@+id/recycler_view"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:clipToPadding="false" />
+            android:clipToPadding="false"
+            android:paddingTop="4dp"
+            android:paddingBottom="16dp" />
 
     </com.scwang.smart.refresh.layout.SmartRefreshLayout>
 
@@ -463,31 +466,47 @@
         app:layout_constraintStart_toStartOf="parent"
         tools:visibility="visible" />
 
+    <ImageView
+        android:id="@+id/empty_illustration"
+        android:layout_width="160dp"
+        android:layout_height="160dp"
+        android:layout_marginBottom="8dp"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_tab_companion"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@+id/empty_text"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.45"
+        app:layout_constraintVertical_chainStyle="packed" />
+
     <TextView
         android:id="@+id/empty_text"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="暂无消息，可下拉刷新"
+        android:text="还没有收到消息呢，下拉刷新试试~"
         android:textColor="@color/text_fit_theme_second"
-        android:textSize="16sp"
+        android:textSize="15sp"
         android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/empty_action_button"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toBottomOf="@+id/empty_illustration" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/empty_action_button"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
+        android:layout_height="44dp"
+        android:layout_marginTop="16dp"
         android:paddingHorizontal="24dp"
         android:text="去体验发送消息"
         android:textColor="@color/white"
-        android:textSize="16sp"
+        android:textSize="15sp"
         android:visibility="gone"
-        app:backgroundTint="@color/AccentColor"
-        app:cornerRadius="8dp"
+        app:backgroundTint="?attr/colorPrimary"
+        app:cornerRadius="22dp"
+        app:layout_constraintBottom_toTopOf="@+id/empty_code_word_entry"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/empty_text" />
@@ -497,12 +516,13 @@
         android:id="@+id/empty_code_word_entry"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="10dp"
         android:padding="8dp"
         android:text="有订阅暗号？去输入"
-        android:textColor="@color/AccentColor"
+        android:textColor="?attr/colorPrimary"
         android:textSize="14sp"
         android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/empty_action_button" />

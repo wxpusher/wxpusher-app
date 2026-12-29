@@ -2,50 +2,115 @@
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/PageBg1">
 
-    <!-- 主内容区域 -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
+        <!-- 可爱奶油顶部栏：在「陪伴」首页自动隐藏以提供沉浸视野，在「消息 / 我的」页面展示 -->
+        <com.google.android.material.appbar.AppBarLayout
+            android:id="@+id/main_app_bar"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:background="@color/PageBg1"
+            android:elevation="0dp"
+            app:elevation="0dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
 
-        <!-- Fragment容器 -->
+            <com.google.android.material.appbar.MaterialToolbar
+                android:id="@+id/main_toolbar"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:background="@color/PageBg1"
+                app:contentInsetStart="16dp"
+                app:titleTextColor="@color/text_fit_theme">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/toolbar_couple_avatar"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:scaleType="centerCrop"
+                        android:src="@mipmap/ic_launcher"
+                        app:shapeAppearanceOverlay="@style/CircleImageShape"
+                        app:strokeColor="@color/cream_card_stroke"
+                        app:strokeWidth="1.5dp" />
+
+                    <TextView
+                        android:id="@+id/toolbar_title_text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:text="@string/tab_messages"
+                        android:textColor="@color/text_fit_theme"
+                        android:textSize="19sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </com.google.android.material.appbar.MaterialToolbar>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/Divider" />
+        </com.google.android.material.appbar.AppBarLayout>
+
+        <!-- Fragment 容器 -->
         <androidx.viewpager2.widget.ViewPager2
             android:id="@+id/view_pager"
             android:layout_width="0dp"
             android:layout_height="0dp"
-            app:layout_constraintBottom_toTopOf="@+id/divider"
+            app:layout_constraintBottom_toTopOf="@+id/bottom_bar_capsule"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
-        <!-- 分隔线 -->
-        <View
-            android:id="@+id/divider"
+            app:layout_constraintTop_toBottomOf="@+id/main_app_bar" />
+
+        <!-- 轻巧紧凑型悬浮胶囊 AnimatedBottomBar（单层底栏，避免臃肿） -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/bottom_bar_capsule"
             android:layout_width="0dp"
-            android:layout_height="1px"
-            android:background="@color/Divider"
-            app:layout_constraintBottom_toTopOf="@+id/tab_layout"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/view_pager" />
-        <!-- 底部Tab -->
-        <com.google.android.material.tabs.TabLayout
-            android:id="@+id/tab_layout"
-            android:layout_width="0dp"
-            android:layout_height="60dp"
-            android:background="@drawable/tab_background"
-            android:elevation="0dp"
+            android:layout_height="52dp"
+            android:layout_marginHorizontal="22dp"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="6dp"
+            app:cardBackgroundColor="@color/cream_nav_bg"
+            app:cardCornerRadius="26dp"
+            app:cardElevation="5dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:tabGravity="fill"
-            app:tabIndicator="@null"
-            app:tabIndicatorColor="?attr/colorPrimary"
-            app:tabIndicatorHeight="0dp"
-            app:tabMode="fixed"
-            app:tabSelectedTextColor="?attr/colorPrimary"
-            app:tabTextColor="@drawable/tab_text_color_selector" />
+            app:strokeColor="@color/cream_card_stroke"
+            app:strokeWidth="1dp">
+
+            <nl.joery.animatedbottombar.AnimatedBottomBar
+                android:id="@+id/bottom_bar"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@android:color/transparent"
+                app:abb_badgeBackgroundColor="@color/rose_primary"
+                app:abb_badgeTextColor="@color/white"
+                app:abb_iconSize="20dp"
+                app:abb_indicatorAppearance="round"
+                app:abb_indicatorColor="?attr/colorPrimary"
+                app:abb_indicatorHeight="3dp"
+                app:abb_indicatorLocation="bottom"
+                app:abb_indicatorMargin="22dp"
+                app:abb_rippleEnabled="true"
+                app:abb_tabAnimation="slide"
+                app:abb_tabAnimationSelected="slide"
+                app:abb_tabColor="@color/text_fit_theme_second"
+                app:abb_tabColorSelected="?attr/colorPrimary"
+                app:abb_textSize="11sp" />
+
+        </com.google.android.material.card.MaterialCardView>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
