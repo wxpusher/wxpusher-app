@@ -22,6 +22,11 @@ import com.smjcco.wxpusher.base.common.WxpDialogUtils
 import com.smjcco.wxpusher.base.common.WxpToastUtils
 import com.smjcco.wxpusher.biz.version.WxpVersionCheckManager
 import com.smjcco.wxpusher.common.WxpConstants
+import com.smjcco.wxpusher.custom.BouncyTouchHelper
+import com.smjcco.wxpusher.custom.CompanionArtwork
+import com.smjcco.wxpusher.custom.CompanionAuth
+import com.smjcco.wxpusher.custom.CompanionPrefs
+import com.smjcco.wxpusher.page.main.WxpMainActivity
 import com.smjcco.wxpusher.push.PushChannelCoordinator
 import com.smjcco.wxpusher.utils.PermissionUtils
 import com.smjcco.wxpusher.utils.WxpJumpPageUtils
@@ -34,6 +39,7 @@ class ProfileFragment : WxpBaseFragment() {
 
     private lateinit var recyclerView: RecyclerView
     private lateinit var adapter: ProfileAdapter
+    private var companionArtwork: CompanionArtwork.Images? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -48,6 +54,12 @@ class ProfileFragment : WxpBaseFragment() {
 
         setupUI(view)
         setupData()
+        CompanionArtwork.observe(viewLifecycleOwner, requireContext()) {
+            if (companionArtwork !== it) {
+                companionArtwork = it
+                setupData()
+            }
+        }
     }
 
     override fun onResume() {
@@ -69,10 +81,79 @@ class ProfileFragment : WxpBaseFragment() {
     }
 
     private fun setupData() {
+        val ctx = context ?: return
         val sectionData = mutableListOf<ProfileSection>()
         val loginInfo = WxpAppDataService.getLoginInfo()
         val uid = loginInfo?.uid ?: ""
-        val spt = loginInfo?.spt ?: ""
+        val currentChannel = PushChannelCoordinator.getCurrentChannelName()
+
+        val header = CoupleHeader(
+            uid = uid,
+            channelName = currentChannel,
+            themeName = CompanionPrefs.themeDisplayName(ctx),
+            artwork = companionArtwork,
+            onToggleTheme = {
+                CompanionPrefs.toggleThemeMode(ctx)
+                WxpToastUtils.showToast("已切换到 ${CompanionPrefs.themeDisplayName(ctx)}")
+            },
+            onCopyUid = {
+                if (uid.isNotEmpty()) {
+                    copyToClipboard(uid, "UID复制成功")
+                } else {
+                    WxpToastUtils.showToast("当前未登录")
+                }
+            },
+            onOpenChannel = {
+                WxpJumpPageUtils.jumpToPushChannelSetting(requireActivity())
+            }
+        )
+
+        // 专属陪伴空间（网站域名热配置 + 皮肤切换）
+        val launchHome = CompanionPrefs.isLaunchHomeDefault(ctx)
+        val companionUrl = CompanionPrefs.getHomeUrl(ctx)
+        val accessLabel = CompanionAuth.origin(companionUrl)?.let { CompanionAuth.accessLabel(ctx, it) }
+            ?: "请先设置陪伴站网址"
+        sectionData.add(
+            ProfileSection(
+                title = "专属陪伴空间",
+                items = listOf(
+                    ProfileItem(
+                        title = "陪伴主页网址",
+                        subtitle = companionUrl.ifBlank { "未设置" },
+                        hasArrow = true
+                    ) {
+                        CompanionPrefs.showEditHomeUrlDialog(requireContext()) {
+                            setupData()
+                        }
+                    },
+                    ProfileItem(
+                        title = "启动默认打开陪伴主页",
+                        subtitle = if (launchHome) "已开启 · 进 App 直达网站" else "已关闭 · 先看消息列表",
+                        hasArrow = true
+                    ) {
+                        val next = !CompanionPrefs.isLaunchHomeDefault(requireContext())
+                        CompanionPrefs.setLaunchHomeDefault(requireContext(), next)
+                        WxpToastUtils.showToast(if (next) "下次打开将默认进入陪伴主页" else "下次打开将默认进入消息列表")
+                        setupData()
+                    },
+                    ProfileItem(
+                        title = "主题配色风格",
+                        subtitle = CompanionPrefs.themeDisplayName(ctx),
+                        hasArrow = true
+                    ) {
+                        CompanionPrefs.toggleThemeMode(requireContext())
+                        WxpToastUtils.showToast("已切换到 ${CompanionPrefs.themeDisplayName(requireContext())}")
+                    },
+                    ProfileItem(
+                        title = "陪伴站访问状态",
+                        subtitle = accessLabel,
+                        hasArrow = true
+                    ) {
+                        (activity as? WxpMainActivity)?.showCompanionHome()
+                    }
+                )
+            )
+        )
 
         if (!BuildConfig.online) {
             sectionData.add(
@@ -114,10 +195,13 @@ class ProfileFragment : WxpBaseFragment() {
                     },
                     ProfileItem(
                         title = "SPT",
-                        subtitle = if (spt.isEmpty()) "未登录" else spt,
+                        subtitle = "查看和管理",
                         hasArrow = true
                     ) {
-                        copyToClipboard(spt, "SPT复制成功")
+                        WxpJumpPageUtils.jumpToWebUrl(
+                            "${WxpConfig.appFeUrl}/app/#/spt",
+                            activity
+                        )
                     },
                     ProfileItem(
                         title = "账号信息",
@@ -286,7 +370,7 @@ class ProfileFragment : WxpBaseFragment() {
                 )
             ))
 
-        adapter.setData(sectionData, buildFooter())
+        adapter.setData(header, sectionData, buildFooter())
         adapter.notifyDataSetChanged()
     }
 
@@ -360,6 +444,16 @@ class ProfileFragment : WxpBaseFragment() {
     }
 
     // 数据模型类
+    data class CoupleHeader(
+        val uid: String,
+        val channelName: String,
+        val themeName: String,
+        val artwork: CompanionArtwork.Images?,
+        val onToggleTheme: () -> Unit,
+        val onCopyUid: () -> Unit,
+        val onOpenChannel: () -> Unit
+    )
+
     data class ProfileSection(
         val title: String,
         val items: List<ProfileItem>
@@ -386,6 +480,7 @@ class ProfileFragment : WxpBaseFragment() {
     ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
         companion object {
+            private const val TYPE_COUPLE_HEADER = -1
             private const val TYPE_HEADER = 0
             private const val TYPE_ITEM = 1
             private const val TYPE_FOOTER = 2
@@ -393,9 +488,13 @@ class ProfileFragment : WxpBaseFragment() {
 
         private val items = mutableListOf<Any>()
 
-
-        fun setData(sections: List<ProfileSection>, footer: ProfileFooter? = null) {
+        fun setData(
+            header: CoupleHeader?,
+            sections: List<ProfileSection>,
+            footer: ProfileFooter? = null
+        ) {
             items.clear()
+            header?.let { items.add(it) }
             sections.forEach { section ->
                 items.add(section.title) // 添加section header
                 items.addAll(section.items) // 添加section items
@@ -405,6 +504,7 @@ class ProfileFragment : WxpBaseFragment() {
 
         override fun getItemViewType(position: Int): Int {
             return when (items[position]) {
+                is CoupleHeader -> TYPE_COUPLE_HEADER
                 is String -> TYPE_HEADER
                 is ProfileFooter -> TYPE_FOOTER
                 is ProfileItem -> TYPE_ITEM
@@ -415,6 +515,11 @@ class ProfileFragment : WxpBaseFragment() {
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
             val inflater = LayoutInflater.from(parent.context)
             return when (viewType) {
+                TYPE_COUPLE_HEADER -> {
+                    val view = inflater.inflate(R.layout.item_profile_couple_header, parent, false)
+                    CoupleHeaderViewHolder(view)
+                }
+
                 TYPE_HEADER -> {
                     val view = inflater.inflate(R.layout.item_profile_section_header, parent, false)
                     SectionHeaderViewHolder(view)
@@ -434,6 +539,10 @@ class ProfileFragment : WxpBaseFragment() {
 
         override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
             when (holder) {
+                is CoupleHeaderViewHolder -> {
+                    holder.bind(items[position] as CoupleHeader)
+                }
+
                 is SectionHeaderViewHolder -> {
                     val title = items[position] as String
                     holder.bind(title)
@@ -441,9 +550,9 @@ class ProfileFragment : WxpBaseFragment() {
 
                 is ItemViewHolder -> {
                     val item = items[position] as ProfileItem
-                    // 检查是否是section中的最后一个item
+                    val isFirstInSection = isFirstItemInSection(position)
                     val isLastInSection = isLastItemInSection(position)
-                    holder.bind(item, onItemClick, isLastInSection)
+                    holder.bind(item, onItemClick, isFirstInSection, isLastInSection)
                 }
 
                 is FooterViewHolder -> {
@@ -452,17 +561,48 @@ class ProfileFragment : WxpBaseFragment() {
             }
         }
 
+        private fun isFirstItemInSection(position: Int): Boolean {
+            if (position == 0) return true
+            return items[position - 1] !is ProfileItem
+        }
+
         private fun isLastItemInSection(position: Int): Boolean {
-            // 如果是最后一个item，肯定是section的最后一个
             if (position == items.size - 1) return true
-
-            // 如果下一个item不是普通item（section header 或底部小字），说明当前item是section的最后一个
             if (position + 1 < items.size && items[position + 1] !is ProfileItem) return true
-
             return false
         }
 
         override fun getItemCount(): Int = items.size
+
+        private class CoupleHeaderViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+            private val btnHeart: View = itemView.findViewById(R.id.btn_couple_theme_heart)
+            private val subtitleView: TextView = itemView.findViewById(R.id.tv_couple_subtitle)
+            private val chipUid: TextView = itemView.findViewById(R.id.chip_uid)
+            private val chipChannel: TextView = itemView.findViewById(R.id.chip_channel)
+            private val avatarLeft: ImageView = itemView.findViewById(R.id.iv_avatar_dandan)
+            private val avatarRight: ImageView = itemView.findViewById(R.id.iv_avatar_muyu)
+
+            init {
+                BouncyTouchHelper.attach(btnHeart, 0.90f)
+                BouncyTouchHelper.attach(chipUid, 0.94f)
+                BouncyTouchHelper.attach(chipChannel, 0.94f)
+            }
+
+            fun bind(header: CoupleHeader) {
+                CompanionArtwork.display(avatarLeft, header.artwork?.left, R.drawable.ic_tab_profile)
+                CompanionArtwork.display(avatarRight, header.artwork?.right, R.drawable.ic_tab_profile)
+                subtitleView.text = "当前皮肤：${header.themeName} · 点小爱心可切换"
+                subtitleView.setTextColor(CompanionPrefs.primaryColor(itemView.context))
+                chipUid.text = if (header.uid.isEmpty()) "UID · 未登录" else "UID · ${header.uid}"
+                chipChannel.text = "通道 · ${header.channelName}"
+                btnHeart.setOnClickListener {
+                    BouncyTouchHelper.pop(btnHeart, 1.15f)
+                    header.onToggleTheme()
+                }
+                chipUid.setOnClickListener { header.onCopyUid() }
+                chipChannel.setOnClickListener { header.onOpenChannel() }
+            }
+        }
 
         // Section Header ViewHolder
         private class SectionHeaderViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -488,6 +628,7 @@ class ProfileFragment : WxpBaseFragment() {
 
         // Item ViewHolder
         private class ItemViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+            private val cardRoot: View = itemView.findViewById(R.id.profile_item_card)
             private val titleTextView: TextView = itemView.findViewById(R.id.tv_title)
             private val subtitleTextView: TextView = itemView.findViewById(R.id.tv_subtitle)
             private val arrowImageView: ImageView = itemView.findViewById(R.id.iv_arrow)
@@ -496,13 +637,20 @@ class ProfileFragment : WxpBaseFragment() {
             fun bind(
                 item: ProfileItem,
                 onItemClick: (ProfileItem) -> Unit,
+                isFirstInSection: Boolean = false,
                 isLastInSection: Boolean = false
             ) {
                 titleTextView.text = item.title
                 subtitleTextView.text = item.subtitle
                 arrowImageView.visibility = if (item.hasArrow) View.VISIBLE else View.GONE
 
-                // 控制分割线显示：如果是section中的最后一个item，隐藏分割线
+                val bgRes = when {
+                    isFirstInSection && isLastInSection -> R.drawable.bg_group_single
+                    isFirstInSection -> R.drawable.bg_group_top
+                    isLastInSection -> R.drawable.bg_group_bottom
+                    else -> R.drawable.bg_group_middle
+                }
+                cardRoot.setBackgroundResource(bgRes)
                 dividerView.visibility = if (isLastInSection) View.GONE else View.VISIBLE
 
                 itemView.isEnabled = item.isEnabled

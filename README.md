@@ -209,8 +209,8 @@ WxPusher-App/
 
 ### 通用
 
-- **JDK** 11+
-- **Gradle** 8.5+（项目自带 Gradle Wrapper）
+- **JDK** 17（与 CI 一致）
+- **Gradle** 8.9（使用项目自带的 Gradle Wrapper）
 
 ### Android 开发
 
@@ -241,14 +241,22 @@ cd WxPusher-App
 1. 使用 **Android Studio** 打开项目根目录
 2. 等待 Gradle Sync 完成
 3. 选择 Build Variant：
-   - `androidOffline`：测试环境
-   - `androidProd`：生产环境
+   - `offlineDebug`：测试环境
+   - `prodDebug`：生产环境
 4. 运行 `androidApp` 模块
 
-```bash
-# 或使用命令行构建
-./gradlew :androidApp:assembleAndroidProdDebug
+```powershell
+.\gradlew.bat :androidApp:assembleProdDebug :shared:testDebugUnitTest
 ```
+
+在「陪伴」填写自己的陪伴站 HTTPS 网址，再输入站点管理员生成的一次性配对码。
+重新打开 App 时会使用已保存的网址和设备凭据。自建陪伴站提供以下接口。
+
+- `POST /api/auth/device-pair` 接收 32 位 URL-safe 配对码 `code` 和设备名称 `label`，返回 43 位 URL-safe `device_token`。
+- `POST /api/auth/device-session` 使用设备 Bearer 凭据，返回名为 `qr_device_session` 的 Secure、HttpOnly、当前站点 Cookie。
+- `GET /api/auth/device-artwork` 使用同一设备凭据，返回 `{"format":1,"images":{"left":"…","right":"…","together":"…","empty":"…"}}`。图片均为 Base64 编码的 WebP，图片包最多 512 KiB。App 校验并按站点写入本机，之后复用本地副本。
+
+「我的 → 陪伴站访问状态」会显示该站点最近一次的会话验证结果。
 
 ### 构建 iOS
 

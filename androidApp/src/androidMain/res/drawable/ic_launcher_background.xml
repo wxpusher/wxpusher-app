@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path android:pathData="M0,0 H108 V108 H0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="108"
+                android:endY="108"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item android:color="#D6EEFF" android:offset="0.0" />
+                <item android:color="#FFF8EF" android:offset="0.50" />
+                <item android:color="#FFDFE8" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 柔和暖金微星光点缀（位于安全区外围及四角点缀，不遮挡人物） -->
+    <path
+        android:fillColor="#40E2B56E"
+        android:pathData="M24,25 L25.1,27.8 L28,28.9 L25.1,30 L24,32.8 L22.9,30 L20,28.9 L22.9,27.8 Z" />
+    <path
+        android:fillColor="#40E2B56E"
+        android:pathData="M84,26 L84.9,28.2 L87.1,29.1 L84.9,30 L84,32.2 L83.1,30 L80.9,29.1 L83.1,28.2 Z" />
+    <path
+        android:fillColor="#38E86A7D"
+        android:pathData="M26,79 A2,2 0 1,1 26,83 A2,2 0 1,1 26,79 Z" />
+    <path
+        android:fillColor="#384A9BE8"
+        android:pathData="M82,78 A2.2,2.2 0 1,1 82,82.4 A2.2,2.2 0 1,1 82,78 Z" />
+</vector>

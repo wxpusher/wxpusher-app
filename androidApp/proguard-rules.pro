@@ -148,3 +148,10 @@
 -keep class com.pgl.** { *; }
 -dontwarn com.bytedance.sdk.openadsdk.**
 -dontwarn com.bytedance.sdk.component.**
+
+# AnimatedBottomBar / Lottie / DynamicAnimation
+-keep class nl.joery.animatedbottombar.** { *; }
+-keep interface nl.joery.animatedbottombar.** { *; }
+-keep class com.airbnb.lottie.** { *; }
+-dontwarn com.airbnb.lottie.**
+-keep class androidx.dynamicanimation.** { *; }

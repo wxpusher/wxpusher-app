@@ -13,9 +13,12 @@ import com.smjcco.wxpusher.base.biz.bean.WxpUpdateInfoReq
 import com.smjcco.wxpusher.base.common.WxpDateTimeUtils
 import com.smjcco.wxpusher.base.common.WxpLoadingUtils
 import com.smjcco.wxpusher.page.messagelist.WxpMessageListMessage
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 
 object WxpAppDataService {
+    private val loginInfoRefreshMutex = Mutex()
     private const val MessageListCacheKey = "WxpMessageList_MessageSaveCacheKey"
     private const val SaveLoginInfoKey = "SaveLoginInfoKey"
     private const val PushTokenKey = "PushTokenKey"
@@ -188,12 +191,24 @@ object WxpAppDataService {
             return
         }
         runAtIOSuspend {
-            val result = WxpApiService.getUserDeviceInfo()
-            result?.let {
-                saveLoginInfo(WxpLoginInfo(result))
+            if (refreshLoginInfo() != null) {
                 WxpLogUtils.i(message = "补全用户数据完成")
             }
         }
+    }
+
+    /** 从服务器刷新并持久化当前设备的登录信息。 */
+    suspend fun refreshLoginInfo(): WxpLoginInfo? = loginInfoRefreshMutex.withLock {
+        val previous = getLoginInfo() ?: return@withLock null
+        if (previous.deviceToken.isNullOrEmpty()) {
+            return@withLock null
+        }
+        val response = WxpApiService.getUserDeviceInfo() ?: return@withLock null
+        val current = getLoginInfo() ?: return@withLock null
+        if (current.deviceToken != previous.deviceToken || response.deviceToken != previous.deviceToken) {
+            return@withLock null
+        }
+        WxpLoginInfo(response).also(::saveLoginInfo)
     }
 
     /**

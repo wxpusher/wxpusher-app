@@ -2,25 +2,34 @@ package com.smjcco.wxpusher.page.main.fragment
 
 import android.R.*
 import android.content.Context
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.MenuItem
+import com.smjcco.wxpusher.biz.subscribe.WxpCodeWordMatch
+import com.smjcco.wxpusher.biz.subscribe.WxpSubscribeLinkManager
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.TextView.OnEditorActionListener
 import androidx.appcompat.widget.AppCompatImageView
 import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.smjcco.wxpusher.base.common.WxpToastUtils
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
+import com.smjcco.wxpusher.custom.BouncyTouchHelper
+import com.smjcco.wxpusher.custom.CompanionPrefs
+import com.smjcco.wxpusher.custom.CompanionArtwork
 import com.scwang.smart.refresh.footer.ClassicsFooter
 import com.scwang.smart.refresh.header.ClassicsHeader
 import com.scwang.smart.refresh.layout.SmartRefreshLayout
@@ -28,6 +37,8 @@ import com.scwang.smart.refresh.layout.api.RefreshLayout
 import com.scwang.smart.refresh.layout.listener.OnRefreshListener
 import com.smjcco.wxpusher.R
 import com.smjcco.wxpusher.WxpConfig
+import com.smjcco.wxpusher.app.IAppForegroundListener
+import com.smjcco.wxpusher.app.WxpAppForegroundObserver
 import com.smjcco.wxpusher.base.WxpBaseMvpFragment
 import com.smjcco.wxpusher.base.common.WxpDateTimeUtils
 import com.smjcco.wxpusher.base.common.WxpDialogParams
@@ -44,10 +55,14 @@ import com.smjcco.wxpusher.page.messagelist.WxpMessageListMessage
 import com.smjcco.wxpusher.page.messagelist.WxpMessageListPresenter
 import com.smjcco.wxpusher.page.messagelist.WxpMessageListReq
 import com.smjcco.wxpusher.page.web.WxpWebViewActivity
+import com.smjcco.wxpusher.push.IMessageArrivalListener
 import com.smjcco.wxpusher.push.IPushTokenChangedListener
 import com.smjcco.wxpusher.push.PushChannel
 import com.smjcco.wxpusher.push.PushManager
 import com.smjcco.wxpusher.push.PushPlatformState
+import com.smjcco.wxpusher.push.VendorGuideSource
+import com.smjcco.wxpusher.push.VendorSubscribeGuide
+import com.smjcco.wxpusher.push.WxpMessageArrivalNotifier
 import com.smjcco.wxpusher.utils.DeviceUtils
 import com.smjcco.wxpusher.utils.PermissionUtils
 import com.smjcco.wxpusher.utils.WxpJumpPageUtils
@@ -57,19 +72,28 @@ import com.smjcco.wxpusher.utils.WxpJumpPageUtils
  * 对应iOS中的MessageListViewController
  */
 class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxpMessageListView,
-    ITabMenuProvider, IPushTokenChangedListener {
+    ITabMenuProvider, IPushTokenChangedListener, IMessageArrivalListener, IAppForegroundListener {
 
     private lateinit var refreshLayout: SmartRefreshLayout
     private lateinit var recyclerView: RecyclerView
+    private lateinit var emptyIllustration: ImageView
     private lateinit var emptyText: TextView
     private lateinit var emptyActionButton: MaterialButton
+    private lateinit var emptyCodeWordEntry: View
     private lateinit var adapter: MessageListAdapter
     private lateinit var searchEditText: EditText
     private lateinit var searchCancelBtn: TextView
     private lateinit var searchBarContainer: LinearLayout
+    private lateinit var codeWordMatchRow: View
+    private var codeWordMatch: WxpCodeWordMatch? = null
 
     private var messageList = mutableListOf<WxpMessageListMessage>()
+    //上一次渲染时的数据副本，用于 DiffUtil 比较。presenter 会原地修改 read 字段，所以必须存副本
+    private var renderedSnapshot: List<WxpMessageListMessage> = emptyList()
     private var openAppFirstRefresh = true
+
+    //列表页不可见时收到了厂商到达信号，等回到列表页时再拉取，避免后台发请求
+    private var pendingSignal = false
 
 
     private lateinit var refreshHeader: ClassicsHeader
@@ -119,6 +143,9 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         initViews(view)
+        CompanionArtwork.observe(viewLifecycleOwner, requireContext()) {
+            CompanionArtwork.display(emptyIllustration, it?.empty, R.drawable.ic_tab_companion)
+        }
         setupRefreshLayout()
         setupRecyclerView()
         presenter.init()
@@ -128,6 +155,9 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
         refreshNotePermissionBanner()
         //监听pushToken变化，刷新banner
         PushManager.addPushTokenChangedListener(this)
+        //监听推送到达和回到前台，把新消息合并进列表
+        WxpMessageArrivalNotifier.addListener(this)
+        WxpAppForegroundObserver.addListener(this)
     }
 
     override fun onPushToken(platform: DevicePlatform, pushToken: String) {
@@ -136,11 +166,43 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
         }
     }
 
+    override fun onMessageArrived(message: WxpMessageListMessage) {
+        //纯内存插入，不发请求，在后台也直接插入，回到前台就能看到
+        presenter.onPushMessageArrived(message)
+    }
+
+    override fun onMessageSignal(source: String) {
+        if (isResumed) {
+            presenter.onPushSignal()
+        } else {
+            //列表页不可见（在其他tab、二级页或后台），先记下来，回到列表页时再拉
+            pendingSignal = true
+        }
+    }
+
+    override fun onAppForeground() {
+        //回前台的拉取已经包含了期间到达的消息，不用再因为信号多拉一次
+        pendingSignal = false
+        presenter.onAppForeground()
+    }
+
     override fun onResume() {
         super.onResume()
         refreshBanner()
         refreshNotePermissionBanner()
         presenter.fetchListBanner()
+        presenter.recheckCodeWordMatch()
+        if (pendingSignal) {
+            pendingSignal = false
+            presenter.onPushSignal()
+        }
+    }
+
+    override fun onDestroyView() {
+        //ViewPager2 可能只回收 view，不能等到 onDestroy 才取消监听
+        WxpMessageArrivalNotifier.removeListener(this)
+        WxpAppForegroundObserver.removeListener(this)
+        super.onDestroyView()
     }
 
     override fun onDestroy() {
@@ -151,15 +213,27 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
     private fun initViews(view: View) {
         refreshLayout = view.findViewById(R.id.refresh_layout)
         recyclerView = view.findViewById(R.id.recycler_view)
+        emptyIllustration = view.findViewById(R.id.empty_illustration)
         emptyText = view.findViewById(R.id.empty_text)
         emptyActionButton = view.findViewById(R.id.empty_action_button)
+        BouncyTouchHelper.attach(emptyActionButton, 0.95f)
         emptyActionButton.setOnClickListener {
             // 打开「去体验发送消息」引导页
             WxpJumpPageUtils.jumpToWebUrl("${WxpConfig.appFeUrl}/app/#/send-test-guide", activity)
         }
+        emptyCodeWordEntry = view.findViewById(R.id.empty_code_word_entry)
+        emptyCodeWordEntry.setOnClickListener {
+            WxpJumpPageUtils.jumpToWebUrl(WxpSubscribeLinkManager.codeWordPageUrl(), activity)
+        }
         searchEditText = view.findViewById(R.id.search_edit_text)
         searchCancelBtn = view.findViewById(R.id.search_cancel_btn)
         searchBarContainer = view.findViewById(R.id.search_bar_container)
+        codeWordMatchRow = view.findViewById(R.id.code_word_match_row)
+        codeWordMatchRow.setOnClickListener {
+            codeWordMatch?.let {
+                WxpJumpPageUtils.jumpToWebUrl(WxpSubscribeLinkManager.pageUrlForCodeWordMatch(it), activity)
+            }
+        }
         //banner
         batteryBanner = view.findViewById(R.id.battery_banner)
         bannerBtn = view.findViewById(R.id.main_banner_btn)
@@ -250,7 +324,11 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
      */
     private fun refreshNotePermissionBanner() {
         val hasNotePermission = PermissionUtils.hasNotificationPermission(activity)
-        if (hasNotePermission) {
+        val subscribeGuide = VendorSubscribeGuide.current()
+        if (hasNotePermission && subscribeGuide != null && subscribeGuide.needGuide(activity)) {
+            //小米、vivo 订阅通道没开，只读本地状态；从系统设置回来 onResume 会重新检查
+            showVendorSubscribeBanner(subscribeGuide)
+        } else if (hasNotePermission) {
             //在消息权限正确的前提下，检查是否可以接收到消息
             notePermissionBanner.visibility = View.GONE
             presenter.fetchCheckReason()
@@ -276,6 +354,25 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
         }
     }
 
+    /** 小米、vivo 订阅通道没开，点击后申请授权，失败时引导去设置。 */
+    private fun showVendorSubscribeBanner(guide: VendorSubscribeGuide) {
+        val openGuide = View.OnClickListener {
+            activity?.let { guide.showGuide(it, VendorGuideSource.BANNER) }
+        }
+        notePermissionBanner.setOnClickListener(openGuide)
+        notePermissionBanner.visibility = View.VISIBLE
+        notePermissionTv.visibility = View.VISIBLE
+        notePermissionTv.text = guide.getBannerText()
+        notePermissionBtn.text = "去开启"
+        notePermissionBtn.visibility = View.VISIBLE
+        notePermissionBtn.setOnClickListener(openGuide)
+        notePermissionCloseImg.setImageResource(R.drawable.ic_close)
+        notePermissionCloseImg.setOnClickListener {
+            notePermissionBanner.visibility = View.GONE
+            presenter.fetchCheckReason()
+        }
+    }
+
     private fun setupRefreshLayout() {
         // 设置下拉刷新监听器
         refreshLayout.setOnRefreshListener(object : OnRefreshListener {
@@ -293,6 +390,8 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
 
         // 设置刷新头
         refreshHeader = ClassicsHeader(context)
+        refreshHeader.setPrimaryColorId(R.color.PageBg1)
+        refreshHeader.setAccentColorId(R.color.text_fit_theme_second)
         refreshHeader.setLastUpdateText(presenter.getTipsOfLastRefreshTime())
         refreshLayout.setRefreshHeader(refreshHeader)
 
@@ -322,7 +421,13 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
             WxpJumpPageUtils.jumpToWebUrl(urlString, activity, showAd = true)
             // 标记消息为已读
             message.read = true
-            adapter.notifyDataSetChanged()
+            (activity as? WxpMainActivity)?.updateMessageUnreadBadge(messageList.count { !it.read })
+            val position = messageList.indexOf(message)
+            if (position >= 0) {
+                adapter.notifyItemChanged(position)
+            } else {
+                adapter.notifyDataSetChanged()
+            }
         }
 
     }
@@ -343,11 +448,28 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
     }
 
     override fun onMessageList(data: List<WxpMessageListMessage>) {
+        //更新前记录位置：在顶部时，插入新消息后滚回顶部让它露出来；往下翻了就保持不动
+        val wasAtTop = !recyclerView.canScrollVertically(-1)
+        val layoutManager = recyclerView.layoutManager as? LinearLayoutManager
+        val firstVisibleId = layoutManager?.findFirstVisibleItemPosition()
+            ?.let { messageList.getOrNull(it)?.messageId }
+
+        val newSnapshot = data.map { it.copy() }
+        val diffResult = DiffUtil.calculateDiff(MessageDiffCallback(renderedSnapshot, newSnapshot))
         messageList.clear()
         messageList.addAll(data)
-        adapter.notifyDataSetChanged()
+        renderedSnapshot = newSnapshot
+        //局部更新，不用 notifyDataSetChanged，否则插入新消息时已经往下翻的内容会整体跳动
+        diffResult.dispatchUpdatesTo(adapter)
+
+        //列表被整体替换（增量拉取发现断层）时，原来看到的位置已经不存在了，也回到顶部
+        val positionGone = firstVisibleId != null && data.none { it.messageId <= firstVisibleId }
+        if (!selectionMode && (wasAtTop || positionGone)) {
+            recyclerView.scrollToPosition(0)
+        }
         refreshHeader.setLastUpdateText(presenter.getTipsOfLastRefreshTime())
-        loadDataFinish()
+        updateEmptyState()
+        (activity as? WxpMainActivity)?.updateMessageUnreadBadge(data.count { !it.read })
     }
 
     override fun onFeedback() {
@@ -367,10 +489,39 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
 
     private fun loadDataFinish() {
         refreshLayout.finishRefresh()
-        // 显示/隐藏空状态
+        updateEmptyState()
+    }
+
+    /**
+     * 显示/隐藏空状态
+     * 推送插入、增量拉取也会更新列表，这时下拉刷新可能还在进行，不能顺带结束刷新动画
+     */
+    private fun updateEmptyState() {
         val emptyVisibility = if (messageList.isEmpty()) View.VISIBLE else View.GONE
+        emptyIllustration.visibility = emptyVisibility
         emptyText.visibility = emptyVisibility
         emptyActionButton.visibility = emptyVisibility
+        emptyCodeWordEntry.visibility = emptyVisibility
+    }
+
+    /**
+     * 按 messageId 比较新旧列表
+     */
+    private class MessageDiffCallback(
+        private val oldList: List<WxpMessageListMessage>,
+        private val newList: List<WxpMessageListMessage>,
+    ) : DiffUtil.Callback() {
+        override fun getOldListSize(): Int = oldList.size
+
+        override fun getNewListSize(): Int = newList.size
+
+        override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+            return oldList[oldItemPosition].messageId == newList[newItemPosition].messageId
+        }
+
+        override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+            return oldList[oldItemPosition] == newList[newItemPosition]
+        }
     }
 
     override fun onCheckReason(data: WxpCheckAppMsgReasonResp?) {
@@ -405,6 +556,27 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
             }
         }
 
+    }
+
+    override fun onCodeWordMatch(match: WxpCodeWordMatch?) {
+        codeWordMatch = match
+        if (match == null) {
+            codeWordMatchRow.visibility = View.GONE
+            return
+        }
+        codeWordMatchRow.findViewById<TextView>(R.id.code_word_match_name).text = match.name
+        codeWordMatchRow.findViewById<TextView>(R.id.code_word_match_type).text =
+            if (match.type == 1) "应用 · 单发" else "主题 · 群发"
+        val action = codeWordMatchRow.findViewById<TextView>(R.id.code_word_match_action)
+        if (match.subscribed) {
+            action.text = "已订阅"
+            action.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_fit_theme_second))
+        } else {
+            action.text = "去订阅"
+            action.setTextColor(ContextCompat.getColor(requireContext(), R.color.AccentColor))
+        }
+        //多选态隐藏，退出时再按 codeWordMatch 恢复
+        codeWordMatchRow.visibility = if (selectionMode) View.GONE else View.VISIBLE
     }
 
     override fun onListBanner(data: WxpListBannerResp?) {
@@ -443,6 +615,7 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
             val view = LayoutInflater.from(parent.context)
                 .inflate(R.layout.item_message, parent, false)
+            BouncyTouchHelper.attach(view, 0.97f)
             return ViewHolder(view)
         }
 
@@ -453,6 +626,7 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
         override fun getItemCount(): Int = messageList.size
 
         inner class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+            private val messageCard: MaterialCardView = itemView.findViewById(R.id.message_card)
             private val selectCheckbox: CheckBox = itemView.findViewById(R.id.select_checkbox)
             private val unreadDot: View = itemView.findViewById(R.id.unread_dot)
             private val messageTitle: TextView = itemView.findViewById(R.id.message_title)
@@ -461,12 +635,26 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
             private val dateLabel: TextView = itemView.findViewById(R.id.date_label)
 
             fun bind(message: WxpMessageListMessage) {
+                val ctx = itemView.context
+                val accentColor = CompanionPrefs.primaryColor(ctx)
+                val badgeBg = if (CompanionPrefs.isSkyTheme(ctx)) {
+                    R.drawable.bg_cute_badge_sky
+                } else {
+                    R.drawable.bg_cute_badge_rose
+                }
+                val defaultStroke = ContextCompat.getColor(ctx, R.color.cream_card_stroke)
+
                 messageTitle.text = message.summary
-                sourceLabel.text = "来源: ${message.name ?: "未知"}"
+                sourceLabel.text = "来自 · ${message.name ?: "未知"}"
+                sourceLabel.setBackgroundResource(badgeBg)
+                sourceLabel.setTextColor(accentColor)
                 dateLabel.text = WxpDateTimeUtils.formatDateTime(message.createTime)
 
-                // 设置未读状态
-                unreadDot.visibility = if (message.read) View.INVISIBLE else View.VISIBLE
+                // 设置未读状态与卡片柔光描边
+                unreadDot.backgroundTintList = ColorStateList.valueOf(accentColor)
+                unreadDot.visibility = if (message.read) View.GONE else View.VISIBLE
+                messageCard.strokeColor = if (!message.read) accentColor else defaultStroke
+                messageCard.strokeWidth = if (!message.read) (1.3f * ctx.resources.displayMetrics.density).toInt() else (1f * ctx.resources.displayMetrics.density).toInt()
 
                 // 设置链接图标
                 val sourceUrl = message.sourceUrl?.trim() ?: ""
@@ -551,6 +739,11 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
                 true
             }
 
+            R.id.menu_code_word -> {
+                WxpJumpPageUtils.jumpToWebUrl(WxpSubscribeLinkManager.codeWordPageUrl(), requireActivity())
+                true
+            }
+
             R.id.menu_scan_subscribe -> {
                 // 扫码添加订阅 - 可以实现扫码功能或跳转到添加订阅页面
                 WxpJumpPageUtils.jumpToScan(requireActivity())
@@ -604,6 +797,7 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
         // 多选态隐藏 banner 与搜索栏，让顶部工具栏完整呈现
         view?.findViewById<View>(R.id.banner)?.visibility = View.GONE
         searchBarContainer.visibility = View.GONE
+        codeWordMatchRow.visibility = View.GONE
         batchActionBar.visibility = View.VISIBLE
         updateSelectionTitle()
         updateBatchActionBarState()
@@ -621,6 +815,7 @@ class MessageListFragment : WxpBaseMvpFragment<IWxpMessageListPresenter>(), IWxp
         // 恢复 banner 与搜索栏，banner 的子卡片仍按自身 visibility 展示
         view?.findViewById<View>(R.id.banner)?.visibility = View.VISIBLE
         searchBarContainer.visibility = View.VISIBLE
+        codeWordMatchRow.visibility = if (codeWordMatch != null) View.VISIBLE else View.GONE
         batchActionBar.visibility = View.GONE
         adapter.notifyDataSetChanged()
     }

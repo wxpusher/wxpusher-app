@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/PageBg1">
+
+    <com.scwang.smart.refresh.layout.SmartRefreshLayout
+        android:id="@+id/companion_refresh_layout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:srlEnableLoadMore="false"
+        app:srlEnableOverScrollBounce="true">
+
+        <com.scwang.smart.refresh.header.ClassicsHeader
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <WebView
+            android:id="@+id/companion_webview"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:overScrollMode="never" />
+
+    </com.scwang.smart.refresh.layout.SmartRefreshLayout>
+
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/companion_progress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:indeterminate="false"
+        android:max="100"
+        android:visibility="gone"
+        app:indicatorColor="?attr/colorPrimary"
+        app:trackColor="@android:color/transparent"
+        app:trackThickness="3dp" />
+
+    <!-- 右下角极简收纳悬浮按钮（避开顶部网页栏，点击弹出刷新/改域名/浏览器打开） -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/companion_floating_bar"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="10dp"
+        android:alpha="0.88"
+        app:cardBackgroundColor="@color/cream_nav_bg"
+        app:cardCornerRadius="18dp"
+        app:cardElevation="4dp"
+        app:strokeColor="@color/cream_card_stroke"
+        app:strokeWidth="1dp">
+
+        <ImageButton
+            android:id="@+id/btn_companion_menu"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="网页快捷操作"
+            android:padding="8dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_globe_cute"
+            app:tint="@color/text_fit_theme" />
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- 首次冷加载奶油呼吸遮罩 -->
+    <LinearLayout
+        android:id="@+id/companion_loading_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/PageBg1"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingHorizontal="32dp">
+
+        <FrameLayout
+            android:layout_width="136dp"
+            android:layout_height="136dp">
+
+            <com.airbnb.lottie.LottieAnimationView
+                android:id="@+id/companion_loading_lottie"
+                android:layout_width="136dp"
+                android:layout_height="136dp"
+                app:lottie_autoPlay="true"
+                app:lottie_loop="true"
+                app:lottie_rawRes="@raw/lottie_heart_pulse" />
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:layout_width="86dp"
+                android:layout_height="86dp"
+                android:layout_gravity="center"
+                android:padding="3dp"
+                android:scaleType="centerCrop"
+                android:id="@+id/companion_loading_avatar"
+                android:src="@drawable/ic_tab_companion"
+                app:shapeAppearanceOverlay="@style/CircleImageShape"
+                app:strokeColor="@color/cream_card_stroke"
+                app:strokeWidth="2dp" />
+        </FrameLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/companion_loading_tip"
+            android:textColor="@color/text_fit_theme_second"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <!-- 断网/异常可爱兜底页 -->
+    <LinearLayout
+        android:id="@+id/companion_error_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/PageBg1"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingHorizontal="32dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="168dp"
+            android:layout_height="168dp"
+            android:contentDescription="@null"
+            android:id="@+id/companion_error_artwork"
+            android:src="@drawable/ic_tab_companion" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:id="@+id/companion_error_title"
+            android:text="@string/companion_error_title"
+            android:textColor="@color/text_fit_theme"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/companion_error_url"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:text="@string/companion_error_desc"
+            android:textColor="@color/text_fit_theme_second"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_companion_retry"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginEnd="10dp"
+                android:text="@string/companion_retry"
+                android:textColor="@color/white"
+                app:backgroundTint="?attr/colorPrimary"
+                app:cornerRadius="22dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_companion_edit_url"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:text="@string/companion_edit_url"
+                app:cornerRadius="22dp" />
+        </LinearLayout>
+    </LinearLayout>
+
+</FrameLayout>

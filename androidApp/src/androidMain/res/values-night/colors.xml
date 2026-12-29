@@ -1,34 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="AccentStatusBarColor">#121212</color>
-    <color name="LightStatusBarColor">#121212</color>
-    <color name="Divider">#333333</color>
-    <color name="PageBg1">#121212</color>
-    <color name="PageBg2">#333333</color>
+    <!-- 专属陪伴星夜配色（夜间模式） -->
+    <color name="rose_primary">#FF8DA1</color>
+    <color name="rose_primary_dark">#E06A80</color>
+    <color name="rose_container">#3D242C</color>
+    <color name="sky_primary">#73B9FF</color>
+    <color name="sky_primary_dark">#4D96E0</color>
+    <color name="sky_container">#1E3247</color>
+    <color name="gold_accent">#E6BC73</color>
+    <color name="gold_soft">#332A1C</color>
 
-    <color name="BlackBtnBg">#999999</color>
-    <color name="GrayCardBorder">#48484A</color>
+    <color name="cream_bg">#18151B</color>
+    <color name="cream_card">#241F29</color>
+    <color name="cream_card_soft">#2B2430</color>
+    <color name="cream_card_stroke">#38303F</color>
+    <color name="cream_nav_bg">#241F29</color>
+    <color name="text_cocoa_primary">#F7EFF2</color>
+    <color name="text_cocoa_secondary">#B8AAB2</color>
 
-    <color name="text_fit_theme">#FFFFFF</color>
-    <color name="dark_bg">#121212</color>
-    <color name="check_success">#388E3C</color>
-    <color name="check_error">#D32F2F</color>
-    <color name="check_item_bg">#1E1E1E</color>
-    <color name="check_text_color">#FFFFFF</color>
-    <color name="check_description_color">#B0B0B0</color>
+    <color name="AccentColor">@color/rose_primary</color>
+    <color name="AccentStatusBarColor">#18151B</color>
+    <color name="LightStatusBarColor">#18151B</color>
+    <color name="Divider">#342C3B</color>
+    <color name="PageBg1">#18151B</color>
+    <color name="PageBg2">#201B24</color>
 
-    <color name="text_fit_theme_first">#FFFFFF</color>
-    <color name="bg_fit_theme_first">#121212</color>
+    <color name="BlackBtnBg">#B8AAB2</color>
+    <color name="GrayCardBorder">#38303F</color>
+
+    <color name="text_fit_theme">#F7EFF2</color>
+    <color name="dark_bg">#18151B</color>
+    <color name="check_success">#5EC98E</color>
+    <color name="check_error">#FF788F</color>
+    <color name="check_item_bg">#241F29</color>
+    <color name="check_text_color">#F7EFF2</color>
+    <color name="check_description_color">#B8AAB2</color>
+
+    <color name="text_fit_theme_first">#F7EFF2</color>
+    <color name="bg_fit_theme_first">#241F29</color>
+
+    <color name="colorPrimary">@color/rose_primary</color>
+    <color name="colorPrimaryDark">@color/rose_primary_dark</color>
+    <color name="colorAccent">@color/rose_primary</color>
 
     <!-- 输入框背景颜色 -->
-    <color name="input_field_bg">#2A2A2A</color>
+    <color name="input_field_bg">#2D2733</color>
 
     <!-- 解绑页面相关颜色 -->
-    <color name="danger_color">#F44336</color>
-    <color name="text_fit_theme_second">#B0B0B0</color>
-    <color name="card_bg_fit_theme">#1E1E1E</color>
-    <color name="input_border_color">#424242</color>
-    <color name="input_border_valid">#4CAF50</color>
-    <color name="input_border_invalid">#F44336</color>
-
+    <color name="danger_color">#FF788F</color>
+    <color name="text_fit_theme_second">#B8AAB2</color>
+    <color name="card_bg_fit_theme">#241F29</color>
+    <color name="input_border_color">#42394A</color>
+    <color name="input_border_valid">#5EC98E</color>
+    <color name="input_border_invalid">#FF788F</color>
 </resources>
