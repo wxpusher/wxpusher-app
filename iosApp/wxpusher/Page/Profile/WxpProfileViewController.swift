@@ -60,7 +60,6 @@ class WxpProfileViewController: UIViewController {
     private func setupData() {
         
         let uid = WxpAppDataService.shared.getLoginInfo()?.uid ?? ""
-        let spt = WxpAppDataService.shared.getLoginInfo()?.spt ?? ""
         
         
         // 构建数据源
@@ -72,12 +71,9 @@ class WxpProfileViewController: UIViewController {
                                 UIPasteboard.general.string = uid
                                 WxpToastUtils.shared.showToast(msg: "UID复制成功")
                             },
-                ProfileItem(title: "SPT", subtitle: spt.isEmpty ? "无" : spt,
+                ProfileItem(title: "SPT", subtitle: "查看和管理",
                             accessoryType: .disclosureIndicator) {
-                                if(!spt.isEmpty){
-                                    UIPasteboard.general.string = spt
-                                    WxpToastUtils.shared.showToast(msg: "SPT复制成功")
-                                }
+                                WxpJumpPageUtils.jumpToWebUrl(url: "\(WxpConfig.shared.appFeUrl)/app/#/spt")
                             },
                 ProfileItem(title: "账号信息", subtitle: "管理账号",
                             accessoryType: .disclosureIndicator) {

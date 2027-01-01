@@ -28,6 +28,10 @@ import com.smjcco.wxpusher.push.PushChannelCoordinator
 import com.smjcco.wxpusher.push.PushChannelSnapshot
 import com.smjcco.wxpusher.push.PushPlatformResolver
 import com.smjcco.wxpusher.push.VendorAvailability
+import com.smjcco.wxpusher.push.ws.WsDiagnostics
+import com.smjcco.wxpusher.push.VendorGuideSource
+import com.smjcco.wxpusher.push.VendorSubscribeGuide
+import com.smjcco.wxpusher.push.VendorSubscribeState
 import com.smjcco.wxpusher.push.ws.alert.WsAlertStore
 import com.smjcco.wxpusher.push.ws.connect.WsManager
 import com.smjcco.wxpusher.push.ws.keepalive.KeepWsAliveService
@@ -51,6 +55,9 @@ class PushChannelSettingActivity : WxpBaseActivity() {
     private lateinit var retryVendor: TextView
     private lateinit var vendorAlertSetting: View
     private lateinit var vendorAlertSummary: TextView
+    private lateinit var vendorSubscribeRow: View
+    private lateinit var vendorSubscribeTitle: TextView
+    private lateinit var vendorSubscribeState: TextView
     private lateinit var wsCard: MaterialCardView
     private lateinit var wsState: TextView
     private lateinit var wsRadio: RadioButton
@@ -105,6 +112,10 @@ class PushChannelSettingActivity : WxpBaseActivity() {
         val snapshot = latestSnapshot ?: PushChannelCoordinator.getSnapshot()
         renderWsAlertSetting(snapshot)
         renderWsDependencyChecks(snapshot)
+        if (snapshot.effectiveChannel == PushChannel.WEBSOCKET) {
+            WsDiagnostics.logState("settings-resume")
+        }
+        renderVendorSubscribe(snapshot)
         if (waitingForAutoStartConfirmation) {
             waitingForAutoStartConfirmation = false
             showAutoStartConfirmationDialog()
@@ -125,6 +136,9 @@ class PushChannelSettingActivity : WxpBaseActivity() {
         retryVendor = findViewById(R.id.btn_retry_vendor)
         vendorAlertSetting = findViewById(R.id.layout_vendor_alert_setting)
         vendorAlertSummary = findViewById(R.id.tv_vendor_alert_summary)
+        vendorSubscribeRow = findViewById(R.id.layout_vendor_subscribe)
+        vendorSubscribeTitle = findViewById(R.id.tv_vendor_subscribe_title)
+        vendorSubscribeState = findViewById(R.id.tv_vendor_subscribe_state)
         wsCard = findViewById(R.id.card_ws_push)
         wsState = findViewById(R.id.tv_ws_state)
         wsRadio = findViewById(R.id.radio_ws)
@@ -181,6 +195,14 @@ class PushChannelSettingActivity : WxpBaseActivity() {
                 WxpJumpPageUtils.jumpToWsAlertSetting(this)
             }
         }
+        vendorSubscribeRow.setOnClickListener {
+            val guide = VendorSubscribeGuide.current() ?: return@setOnClickListener
+            if (guide.currentState() == VendorSubscribeState.GRANTED) {
+                guide.openChannelSettings(this)
+            } else {
+                guide.showGuide(this, VendorGuideSource.SETTING)
+            }
+        }
         foregroundNotificationCheck.row.setOnClickListener {
             if (wsDependencyActionsEnabled) {
                 handleForegroundNotificationCheck()
@@ -231,6 +253,7 @@ class PushChannelSettingActivity : WxpBaseActivity() {
         renderVendorAlertSetting(snapshot)
         renderWsAlertSetting(snapshot)
         renderWsDependencyChecks(snapshot)
+        renderVendorSubscribe(snapshot)
 
         val selectedColor = ContextCompat.getColor(this, R.color.colorPrimary)
         val normalColor = ContextCompat.getColor(this, R.color.input_border_color)
@@ -275,7 +298,7 @@ class PushChannelSettingActivity : WxpBaseActivity() {
     private fun renderVendorAlertSetting(snapshot: PushChannelSnapshot) {
         val vendorEffective = snapshot.effectiveChannel == PushChannel.VENDOR
         vendorAlertSetting.isEnabled = vendorEffective
-        vendorAlertSetting.alpha = if (vendorEffective) 1f else 0.45f
+        vendorAlertSetting.alpha = if (vendorEffective) { 1f } else { 0.45f }
         vendorAlertSummary.text = if (vendorEffective) {
             "去系统设置铃声"
         } else if (snapshot.preference == com.smjcco.wxpusher.push.PushChannelPreference.VENDOR) {
@@ -285,6 +308,27 @@ class PushChannelSettingActivity : WxpBaseActivity() {
         }
     }
 
+    /** 小米、vivo 设备且厂商推送已经生效时，展示订阅通道的授权状态。 */
+    private fun renderVendorSubscribe(snapshot: PushChannelSnapshot) {
+        val guide = VendorSubscribeGuide.of(snapshot.vendorPlatform)
+        val visible = guide != null && snapshot.effectiveChannel == PushChannel.VENDOR
+        vendorSubscribeRow.visibility = if (visible) { View.VISIBLE } else { View.GONE }
+        if (guide == null || !visible) {
+            return
+        }
+        vendorSubscribeTitle.text = guide.settingTitle
+        val (text, ready) = when (guide.currentState()) {
+            VendorSubscribeState.GRANTED -> "已开启" to true
+            VendorSubscribeState.DISABLED -> "已关闭，去开启" to false
+            VendorSubscribeState.DENIED -> "未开启，去开启" to false
+            VendorSubscribeState.UNSUPPORTED -> "系统不支持" to true
+        }
+        vendorSubscribeState.text = text
+        vendorSubscribeState.setTextColor(
+            ContextCompat.getColor(this, if (ready) { R.color.check_success } else { R.color.check_error }),
+        )
+    }
+
     /**
      * WS 提醒由 App 本地执行，只在自建链接已经实际生效时才允许修改。
      * 这与厂商系统推送铃声入口使用相同的可用性判断，均以实际通道而非用户偏好为准。
@@ -292,7 +336,7 @@ class PushChannelSettingActivity : WxpBaseActivity() {
     private fun renderWsAlertSetting(snapshot: PushChannelSnapshot) {
         val wsEffective = snapshot.effectiveChannel == PushChannel.WEBSOCKET
         wsAlertSetting.isEnabled = wsEffective
-        wsAlertSetting.alpha = if (wsEffective) 1f else 0.45f
+        wsAlertSetting.alpha = if (wsEffective) { 1f } else { 0.45f }
         wsAlertSummary.text = if (wsEffective) {
             WsAlertStore.summary()
         } else {
@@ -307,7 +351,7 @@ class PushChannelSettingActivity : WxpBaseActivity() {
     private fun renderWsDependencyChecks(snapshot: PushChannelSnapshot) {
         val wsEffective = snapshot.effectiveChannel == PushChannel.WEBSOCKET
         wsDependencyActionsEnabled = wsEffective
-        wsDependencySection.visibility = if (wsEffective) View.VISIBLE else View.GONE
+        wsDependencySection.visibility = if (wsEffective) { View.VISIBLE } else { View.GONE }
         if (!wsEffective) {
             return
         }
@@ -332,7 +376,11 @@ class PushChannelSettingActivity : WxpBaseActivity() {
         wsDependencySummary.setTextColor(
             ContextCompat.getColor(
                 this,
-                if (completedCount == 3) R.color.check_success else R.color.check_error,
+                if (completedCount == 3) {
+                    R.color.check_success
+                } else {
+                    R.color.check_error
+                },
             ),
         )
     }
@@ -344,11 +392,15 @@ class PushChannelSettingActivity : WxpBaseActivity() {
     ) {
         val color = ContextCompat.getColor(
             this,
-            if (ready) R.color.check_success else R.color.check_error,
+            if (ready) {
+                R.color.check_success
+            } else {
+                R.color.check_error
+            },
         )
-        views.icon.setImageResource(if (ready) R.drawable.ic_done else R.drawable.ic_warning)
+        views.icon.setImageResource(if (ready) { R.drawable.ic_done } else { R.drawable.ic_warning })
         views.icon.imageTintList = ColorStateList.valueOf(color)
-        views.status.text = if (ready) readyText else "请设置"
+        views.status.text = if (ready) { readyText } else { "请设置" }
         views.status.setTextColor(color)
         views.icon.contentDescription = views.status.text
     }
@@ -462,6 +514,7 @@ class PushChannelSettingActivity : WxpBaseActivity() {
 
     private fun saveAutoStartConfirmation(confirmed: Boolean) {
         WxpSaveService.set(KEY_WS_AUTO_START_CONFIRMED, confirmed)
+        WsDiagnostics.logState("auto-start-confirmation")
         renderWsDependencyChecks(latestSnapshot ?: PushChannelCoordinator.getSnapshot())
     }
 
@@ -543,7 +596,7 @@ class PushChannelSettingActivity : WxpBaseActivity() {
     }
 
     companion object {
-        private const val KEY_WS_AUTO_START_CONFIRMED = "WsKeepAlive_AutoStartConfirmed"
+        private const val KEY_WS_AUTO_START_CONFIRMED = WsDiagnostics.AUTO_START_CONFIRMED_KEY
 
         fun start(context: Context) {
             context.startActivity(Intent(context, PushChannelSettingActivity::class.java))

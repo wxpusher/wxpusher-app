@@ -72,7 +72,6 @@ class ProfileFragment : WxpBaseFragment() {
         val sectionData = mutableListOf<ProfileSection>()
         val loginInfo = WxpAppDataService.getLoginInfo()
         val uid = loginInfo?.uid ?: ""
-        val spt = loginInfo?.spt ?: ""
 
         if (!BuildConfig.online) {
             sectionData.add(
@@ -114,10 +113,13 @@ class ProfileFragment : WxpBaseFragment() {
                     },
                     ProfileItem(
                         title = "SPT",
-                        subtitle = if (spt.isEmpty()) "未登录" else spt,
+                        subtitle = "查看和管理",
                         hasArrow = true
                     ) {
-                        copyToClipboard(spt, "SPT复制成功")
+                        WxpJumpPageUtils.jumpToWebUrl(
+                            "${WxpConfig.appFeUrl}/app/#/spt",
+                            activity
+                        )
                     },
                     ProfileItem(
                         title = "账号信息",
